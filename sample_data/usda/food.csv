@@ -1,0 +1,47 @@
+fdc_id,data_type,description,food_category_id,publication_date
+167575,sr_legacy_food,"Ice creams, vanilla",19,2019-04-01
+167587,sr_legacy_food,"Candies, milk chocolate",19,2019-04-01
+167762,sr_legacy_food,"Strawberries, raw",9,2019-04-01
+167854,sr_legacy_food,"Pork, fresh, spareribs, separable lean and fat, cooked, braised",10,2019-04-01
+167914,sr_legacy_food,"Pork, cured, bacon, cooked, baked",10,2019-04-01
+167990,sr_legacy_food,"Candies, hard",19,2019-04-01
+168631,sr_legacy_food,"Beef, loin, top loin steak, boneless, lip off, separable lean and fat, trimmed to 0"" fat, select, cooked, grilled",13,2019-04-01
+168746,sr_legacy_food,"Alcoholic beverage, beer, regular, all",14,2019-04-01
+168919,sr_legacy_food,"Noodles, egg, cooked, enriched, with added salt",20,2019-04-01
+169097,sr_legacy_food,"Oranges, raw, all commercial varieties",9,2019-04-01
+169098,sr_legacy_food,"Orange juice, raw (Includes foods for USDA's Food Distribution Program)",9,2019-04-01
+169249,sr_legacy_food,"Lettuce, green leaf, raw",11,2019-04-01
+169737,sr_legacy_food,"Pasta, cooked, enriched, without added salt",20,2019-04-01
+170093,sr_legacy_food,"Potatoes, baked, flesh and skin, without salt",11,2019-04-01
+170298,sr_legacy_food,"Fast foods, submarine sandwich, roast beef on white bread with lettuce and tomato",21,2019-04-01
+170317,sr_legacy_food,"Pizza, cheese topping, regular crust, frozen, cooked",21,2019-04-01
+170379,sr_legacy_food,"Broccoli, raw",11,2019-04-01
+170393,sr_legacy_food,"Carrots, raw",11,2019-04-01
+170457,sr_legacy_food,"Tomatoes, red, ripe, raw, year round average",11,2019-04-01
+170694,sr_legacy_food,"Fast foods, hamburger; single, regular patty; with condiments",21,2019-04-01
+170698,sr_legacy_food,"Fast foods, potato, french fried in vegetable oil",21,2019-04-01
+171148,sr_legacy_food,"Soup, chunky chicken noodle, canned, ready-to-serve",6,2019-04-01
+171265,sr_legacy_food,"Milk, whole, 3.25% milkfat, with added vitamin D",1,2019-04-01
+171277,sr_legacy_food,"Milk, chocolate beverage, hot cocoa, homemade",1,2019-04-01
+171450,sr_legacy_food,"Chicken, broilers or fryers, meat and skin, cooked, roasted",5,2019-04-01
+171479,sr_legacy_food,"Turkey, whole, meat and skin, cooked, roasted",5,2019-04-01
+171636,sr_legacy_food,"Pork sausage, link/patty, reduced fat, cooked, pan-fried",7,2019-04-01
+171688,sr_legacy_food,"Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)",9,2019-04-01
+171890,sr_legacy_food,"Beverages, coffee, brewed, prepared with tap water",14,2019-04-01
+171919,sr_legacy_food,"Alcoholic beverage, distilled, all (gin, rum, vodka, whiskey) 86 proof",14,2019-04-01
+172717,sr_legacy_food,"Cookies, chocolate chip, commercially prepared, soft-type",18,2019-04-01
+173185,sr_legacy_food,"Alcoholic beverage, wine, table, all",14,2019-04-01
+173227,sr_legacy_food,"Beverages, tea, black, brewed, prepared with tap water",14,2019-04-01
+173239,sr_legacy_food,"Pie, apple, commercially prepared, unenriched flour",18,2019-04-01
+173864,sr_legacy_food,"Ham, sliced, regular (approximately 11% fat)",7,2019-04-01
+173944,sr_legacy_food,"Bananas, raw",9,2019-04-01
+174614,sr_legacy_food,"Frankfurter, beef, heated",7,2019-04-01
+174683,sr_legacy_food,"Grapes, red or green (European type, such as Thompson seedless), raw",9,2019-04-01
+174837,sr_legacy_food,"Alcoholic beverage, wine, table, white",14,2019-04-01
+174852,sr_legacy_food,"Beverages, carbonated, cola, regular",14,2019-04-01
+174899,sr_legacy_food,"Bagels, plain, enriched, with calcium propionate (includes onion, poppy, sesame)",18,2019-04-01
+174924,sr_legacy_food,"Bread, white, commercially prepared (includes soft bread crumbs)",18,2019-04-01
+174934,sr_legacy_food,"Cake, chocolate, commercially prepared with chocolate frosting, in-store bakery",18,2019-04-01
+174987,sr_legacy_food,"Croissants, butter",18,2019-04-01
+174992,sr_legacy_food,"Doughnuts, cake-type, plain, sugared or glazed",18,2019-04-01
+175009,sr_legacy_food,"Pancakes, plain, prepared from recipe",18,2019-04-01
