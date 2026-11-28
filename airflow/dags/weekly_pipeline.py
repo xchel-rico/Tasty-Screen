@@ -1,6 +1,7 @@
-"""Weekly ingestion DAG for Tasty Screen.
+"""Weekly pipeline DAG for Tasty Screen.
 
-The two sources are loaded into bronze with Python, then dbt builds silver and gold.
+The two sources are loaded into bronze with Python (ingestion), then dbt cleans them
+into silver and builds the star schema in gold.
 
 Params:
   mode: "sample" uses the files in sample_data/, "full" downloads CinePile and USDA
@@ -59,7 +60,7 @@ def dbt_step(task_id, selection):
 
 
 @dag(
-    dag_id="ingestion",
+    dag_id="weekly_pipeline",
     schedule="@weekly",
     start_date=datetime(2026, 11, 1, tzinfo=timezone.utc),
     catchup=False,
@@ -67,16 +68,16 @@ def dbt_step(task_id, selection):
     is_paused_upon_creation=True,
     params={
         "mode": Param("sample", enum=["sample", "full"], description="sample or full"),
-        "clips_per_run": Param(500, type="integer", minimum=0,
+        "clips_per_run": Param(200, type="integer", minimum=0,
                                description="new clips per run, 0 = all"),
     },
-    tags=["tasty-screen", "ingestion"],
+    tags=["tasty-screen"],
 )
-def ingestion():
+def weekly_pipeline():
     bronze = [ingest_step("ingest_cinepile"), ingest_step("ingest_usda")]
     silver = dbt_step("dbt_silver", ["resource_type:seed", "path:models/silver"])
     gold = dbt_step("dbt_gold", ["path:models/gold"])
     bronze >> silver >> gold
 
 
-ingestion()
+weekly_pipeline()

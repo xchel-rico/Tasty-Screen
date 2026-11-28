@@ -23,21 +23,21 @@ The `admin:admin` setting in Compose means **username `admin`, role `admin`**; i
 
 The UI port is bound to localhost, and the metadata database has no published port. The example metadata credentials are for local development. Allocate sufficient memory for Airflow and both databases; its initial startup can take longer than the Python development container.
 
-## Ingestion DAG
+## Weekly pipeline DAG
 
-[`dags/ingestion.py`](dags/ingestion.py) defines `ingestion`, with a weekly schedule and no catchup. It starts **paused**, so it does not run automatically on installation. Its tasks:
+[`dags/weekly_pipeline.py`](dags/weekly_pipeline.py) defines `weekly_pipeline`, with a weekly schedule and no catchup. It starts **paused**, so it does not run automatically on installation. Its tasks:
 
 1. `ingest_cinepile` and `ingest_usda` (in parallel) run `python -m pipeline.<step>` from `/workspace` and load the sources into the `bronze` schema.
 2. `dbt_silver` runs `dbt build` on the seeds and `dbt/models/silver`.
 3. `dbt_gold` runs `dbt build` on `dbt/models/gold`.
 
-Parameters: `mode` (`sample` by default, offline; `full` downloads the sources and needs `HF_TOKEN`) and `clips_per_run` (500 by default, `0` = all remaining clips). See the [root README](../README.md#ingestion-pipeline) for details.
+Parameters: `mode` (`sample` by default, offline; `full` downloads the sources and needs `HF_TOKEN`) and `clips_per_run` (200 by default, `0` = all remaining clips). See the [root README](../README.md#weekly-pipeline) for details.
 
-After startup and DAG discovery, find `ingestion` in the UI and trigger it manually (**Trigger** lets you change the parameters). Alternatively:
+After startup and DAG discovery, find `weekly_pipeline` in the UI and trigger it manually (**Trigger** lets you change the parameters). Alternatively:
 
 ```bash
 docker compose exec airflow airflow dags list
-docker compose exec airflow airflow dags trigger ingestion
+docker compose exec airflow airflow dags trigger weekly_pipeline
 ```
 
 Use the UI to inspect task logs and results. Unpause the DAG when you want the weekly schedule to run. Add future DAGs under `airflow/dags/`; that folder is mounted read-only into the container. The repository is also mounted at `/workspace`, allowing tasks to read the pipeline and dbt project and persist generated dbt output locally.
