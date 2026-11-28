@@ -1,0 +1,67 @@
+version: 2
+
+models:
+  - name: stg_cinepile_clips
+    description: >
+      One row per CinePile clip (C1), cleaned. Clips that break a rule keep a
+      reject_reason and are excluded from gold. See docs/data_quality_rules.md, section C.
+    columns:
+      - name: clip_link
+        description: "yt_clip_link, natural key of a scene. C1: unique after deduplication."
+        data_tests: [unique, not_null]
+      - name: movie_name
+        description: "C4: from CinePile, or recovered from 'Title (YYYY) - ...' in the clip title."
+      - name: movie_name_source
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [cinepile, clip_title]
+      - name: release_year
+        description: "C4: 1900-2100 (same range as the Project 1 CHECK), or NULL and rejected."
+      - name: genre
+        description: "C5: first element of the CinePile genre list."
+      - name: subtitle_text
+        description: "Subtitles without <subtitle> tags. Source of MENTION."
+      - name: description_text
+        description: "C6: only the <visual descriptions> lines of movie_scene. Source of DESCRIBED."
+      - name: n_source_rows
+        description: Number of question rows collapsed into this clip.
+      - name: reject_reason
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [inconsistent_clip_rows, bad_clip_link, missing_movie_name, year_out_of_range]
+
+  - name: rejected_clips
+    description: Clips refused by the cleaning rules, with the reason.
+
+  - name: stg_foods
+    description: Canonical foods joined with USDA SR Legacy descriptions and nutrients (F3, F4).
+    columns:
+      - name: canonical_food_name
+        data_tests: [unique, not_null]
+      - name: usda_description
+        description: "F3: NULL would mean the fdc_id does not exist in SR Legacy."
+        data_tests: [not_null]
+      - name: energy_kcal_100g
+        description: "F4: SR Legacy nutrient 1008, unit KCAL."
+        data_tests: [not_null]
+      - name: protein_g_100g
+        description: "F4: SR Legacy nutrient 1003, unit G."
+        data_tests: [not_null]
+
+  - name: stg_text_refs
+    description: >
+      Food references found in text, one row per (clip, canonical food, reference type).
+      See docs/data_quality_rules.md, section T.
+    columns:
+      - name: reference_type
+        description: "T1: MENTION from subtitles, DESCRIBED from visual descriptions."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [MENTION, DESCRIBED]
+      - name: original_label
+        description: "T5: the alias written most often in the clip (lower case)."
+      - name: occurrence_count
+        description: "T4: number of matches."
