@@ -3,6 +3,9 @@
 -- Visual queries keep only the current detector version (is_current).
 -- =====================================================================
 
+-- The star schema is built by dbt in the gold schema.
+SET search_path TO gold;
+
 -- Q1. Which food categories are shown on screen most often?
 SELECT f.food_category, SUM(r.occurrence_count) AS appearances
 FROM fact_food_reference r

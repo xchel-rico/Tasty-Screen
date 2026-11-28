@@ -19,7 +19,7 @@ def main():
             connection.execute("SET TRANSACTION READ ONLY")
             counts = {
                 table: connection.execute(
-                    sql.SQL("SELECT COUNT(*) FROM public.{}").format(sql.Identifier(table))
+                    sql.SQL("SELECT COUNT(*) FROM gold.{}").format(sql.Identifier(table))
                 ).fetchone()[0]
                 for table in tables
             }
