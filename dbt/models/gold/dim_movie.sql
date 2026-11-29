@@ -1,6 +1,6 @@
 -- dim_movie, SCD Type 1 (rebuilt each run). Natural key: (movie name, release year), W8.
 -- Surrogate keys are md5 hashes of the natural key, so they stay the same between
--- runs and the incremental fact table keeps pointing at the right rows.
+-- runs and the fact table keeps pointing at the right rows.
 select
     md5(movie_name || '|' || release_year)     as movie_key,
     movie_name                                 as source_movie_name,

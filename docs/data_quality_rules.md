@@ -76,11 +76,11 @@ Running the same batch again loads the same clips and replaces its rows.
 
 | Code | Rule | If it fails |
 |---|---|---|
-| W1 | Running a batch twice gives the same result: the fact table deletes the rows of the batch and inserts them again. | stop (unique test) |
+| W1 | Gold text facts are rebuilt from all current silver references for the selected mode. Repeated runs give the same rows; corrections and empty batches replace old results. | stop (text fact consistency test) |
 | W2 | Each version of a detection method is one row of `dim_detection_method` (SCD type 2). | |
 | W3 | Text results have confidence 1. | |
 | W4 | Every food found in silver must reach the fact table. | stop |
 | W5 | `scene_description` keeps the cleaned descriptions, not the raw text. | |
 | W6 | If the clips of a movie have different genres, we keep the first one in alphabetical order. | |
-| W7 | After changing the seeds, `dbt build --full-refresh` is needed so older batches are updated too. | |
+| W7 | After changing the seeds and registering the current method version, a normal `dbt build` regenerates text facts for every batch. Gold retains the current text results, not older fact versions. | |
 | W8 | A movie is identified by its name and year, so a remake is a different movie. | |

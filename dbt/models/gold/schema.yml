@@ -60,7 +60,7 @@ models:
   - name: fact_food_reference
     description: >
       Grain: one canonical food x scene x evidence type x method version.
-      Incremental by batch (delete+insert on batch_id).
+      Rebuilt from all current silver references for the selected mode.
     columns:
       - name: food_reference_key
         description: md5 of the grain (food, scene, type, method). Its uniqueness enforces the grain.

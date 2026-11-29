@@ -201,7 +201,7 @@ ingest_usda ─────┘
 
 - **Bronze (Python):** `pipeline.ingest_cinepile` and `pipeline.ingest_usda` load the source rows unchanged into the Postgres schema `bronze` (`cinepile_rows`, `usda_*`). `bronze.ingestion_log` records the origin, row count and sha256 of each file. `pipeline/bronze.sql` creates the schema with `CREATE … IF NOT EXISTS` and never drops anything.
 - **Silver (dbt):** `dbt_silver` loads the seeds (food dictionary, aliases, exclusions, detection methods) and builds `silver.stg_cinepile_clips`, `stg_foods` and `stg_text_refs`. Clips that fail a rule keep a `reject_reason` and are listed in `silver.rejected_clips`.
-- **Gold (dbt):** `dbt_gold` builds the dimensions, `gold.fact_food_reference` and the serving view `gold.current_food_references`. The fact table is incremental with `delete+insert` on `batch_id`, so running a batch twice gives the same rows.
+- **Gold (dbt):** `dbt_gold` builds the dimensions, `gold.fact_food_reference` and the serving view `gold.current_food_references`. Each build replaces the fact table with all current text references for the selected mode. This updates corrected batches and removes references that no longer exist, including when a batch becomes empty. Rebuilding the whole table trades speed for correctness at the current scale.
 
 Each dbt task runs `dbt build`, so the models and their tests (`unique`, `not_null`, `relationships`, `accepted_values` and the custom tests in `dbt/tests/`) run together; a failing test stops the DAG. Every cleaning and validation rule is listed in [docs/data_quality_rules.md](docs/data_quality_rules.md).
 
@@ -224,7 +224,20 @@ docker compose exec python dbt build --project-dir dbt --profiles-dir dbt --vars
 
 The batch id must start with `<mode>_`, because dbt selects the bronze rows by that prefix.
 
-The canonical foods, aliases and exclusion phrases live in `dbt/seeds/`. Changing them changes the text matcher, so register a new version of `subtitle_match` and `description_match` in `dbt/seeds/detection_methods.csv`, and run `dbt build --full-refresh` once so the facts of earlier weeks are rebuilt too.
+The canonical foods, aliases and exclusion phrases live in `dbt/seeds/`. Changing them changes the text matcher, so register a new version of `subtitle_match` and `description_match` in `dbt/seeds/detection_methods.csv`. A normal `dbt build` rebuilds the facts for all batches with the current method version; historical text facts are not retained in gold, even though the method seed can retain older versions.
+
+Gold represents one mode at a time. Changing mode rebuilds silver and gold for the selected mode; USDA bronze tables are also replaced on each ingestion. Run both ingestions in the desired mode before building, or use separate databases to keep sample and full results side by side. Do not insert detector facts directly into the dbt-managed gold table: the future visual pipeline must provide its results as a source for the gold model so a rebuild preserves them.
+
+#### Integration regression test
+
+The integration test uses the offline sample and a **new, empty** database whose name starts with `tasty_ingestion_test_`. It runs ingestions and dbt builds, modifies test data to simulate corrections and empty batches, and verifies a synthetic sample-to-full mode change and the genre report. It refuses to run without the explicit opt-in or if the database already has pipeline schemas. It does not download the full dataset.
+
+```bash
+docker compose exec postgres sh -c 'createdb -U "$POSTGRES_USER" tasty_ingestion_test_run1'
+docker compose exec -e PGDATABASE=tasty_ingestion_test_run1 -e TASTY_TEST_ALLOW_MUTATIONS=1 python python -m unittest discover -s tests -p 'test_warehouse_pipeline.py' -v
+```
+
+The test leaves its data in that database for inspection. To repeat it, create another empty database with the same prefix and update both commands.
 
 ### Download videos and extract frames
 

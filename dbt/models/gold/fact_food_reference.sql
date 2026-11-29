@@ -1,22 +1,13 @@
 -- fact_food_reference. Grain: one canonical food x scene x evidence type x method version.
 --
--- Incremental (W1, W7): each run only processes the batches from the latest one on.
--- Strategy delete+insert with unique_key = batch_id: re-running a batch first deletes
--- all its fact rows and inserts them again, so the load is idempotent and rows that
--- are no longer found disappear. The grain itself is checked by the unique test on
--- food_reference_key (schema.yml).
-{{ config(
-    materialized='incremental',
-    unique_key='batch_id',
-    incremental_strategy='delete+insert'
-) }}
+-- Rebuild from the selected mode's complete silver input on every run. This also
+-- removes facts from corrected or emptied batches and supports mode changes. Visual
+-- facts must eventually be added to this model, not inserted directly into gold.
+{{ config(materialized='table') }}
 
 with refs as (
     select *
     from {{ ref('stg_text_refs') }}
-    {% if is_incremental() %}
-    where batch_id >= (select coalesce(max(batch_id), '') from {{ this }})
-    {% endif %}
 ),
 
 text_methods as (
