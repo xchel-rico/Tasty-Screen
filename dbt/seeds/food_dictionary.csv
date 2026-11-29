@@ -1,0 +1,47 @@
+canonical_food_name,food_category,meal_type,is_beverage,fdc_id
+Pizza,pizza,meal,false,170317
+Hamburger,burger-sandwich,meal,false,170694
+Sandwich,burger-sandwich,meal,false,170298
+Hot dog,hot dog,meal,false,174614
+French fries,other food,snack,false,170698
+Salad,salad-vegetables,meal,false,169249
+Carrot,salad-vegetables,snack,false,170393
+Broccoli,salad-vegetables,meal,false,170379
+Tomato,salad-vegetables,meal,false,170457
+Potato,salad-vegetables,meal,false,170093
+Apple,fruit,snack,false,171688
+Banana,fruit,snack,false,173944
+Orange,fruit,snack,false,169097
+Strawberry,fruit,snack,false,167762
+Grapes,fruit,snack,false,174683
+Bread,other food,meal,false,174924
+Bagel,other food,meal,false,174899
+Croissant,cake-dessert,meal,false,174987
+Pancake,cake-dessert,meal,false,175009
+Cake,cake-dessert,dessert,false,174934
+Pie,cake-dessert,dessert,false,173239
+Cookie,cake-dessert,dessert,false,172717
+Doughnut,cake-dessert,dessert,false,174992
+Ice cream,cake-dessert,dessert,false,167575
+Chocolate,cake-dessert,dessert,false,167587
+Candy,cake-dessert,snack,false,167990
+Steak,other food,meal,false,168631
+Chicken,other food,meal,false,171450
+Bacon,other food,meal,false,167914
+Ribs,other food,meal,false,167854
+Turkey,other food,meal,false,171479
+Ham,other food,meal,false,173864
+Sausage,other food,meal,false,171636
+Pasta,other food,meal,false,169737
+Noodles,other food,meal,false,168919
+Soup,soup,meal,false,171148
+Coffee,hot drink,drink,true,171890
+Tea,hot drink,drink,true,173227
+Hot chocolate,hot drink,drink,true,171277
+Beer,alcoholic drink,drink,true,168746
+Wine,alcoholic drink,drink,true,173185
+Champagne,alcoholic drink,drink,true,174837
+Spirits,alcoholic drink,drink,true,171919
+Soft drink,soft drink-bottle,drink,true,174852
+Orange juice,soft drink-bottle,drink,true,169098
+Milk,soft drink-bottle,drink,true,171265

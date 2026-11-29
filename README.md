@@ -2,9 +2,7 @@
 
 Tasty Screen is a data-modeling project for analyzing food references in movies. It brings together food mentioned in subtitles, described in scenes, and detected in video frames within a PostgreSQL star schema.
 
-The main project covers the data engineering pipeline, PostgreSQL analytical model, and project results. It currently implements the schema, illustrative sample data, analytical SQL queries, a dbt view, and an Airflow demo workflow. Automated source ingestion and reporting are still planned.
-
-Model training, annotation, detector evaluation, and vision-specific setup live in [`vision/`](vision/README.md).
+This repository holds the data pipeline and the analytical model. The food detector (annotation, training and evaluation) is a separate project in [`vision/`](vision/README.md). What is done and what is still planned is listed in [Project status](#project-status).
 
 ## Repository contents
 
@@ -19,16 +17,35 @@ Model training, annotation, detector evaluation, and vision-specific setup live 
 ├── airflow/
 │   ├── Dockerfile
 │   ├── README.md
-│   └── dags/warehouse_demo.py
+│   └── dags/weekly_pipeline.py
+├── pipeline/
+│   ├── common.py
+│   ├── sources.py
+│   ├── bronze.sql
+│   ├── ingest_cinepile.py
+│   └── ingest_usda.py
 ├── dbt/
 │   ├── dbt_project.yml
 │   ├── profiles.yml
+│   ├── macros/
+│   ├── seeds/
+│   ├── tests/
 │   └── models/
-├── scripts/check_warehouse.py
+│       ├── sources.yml
+│       ├── silver/
+│       └── gold/
+├── sample_data/
+│   ├── README.md
+│   ├── cinepile/
+│   └── usda/
+├── scripts/
+│   ├── check_warehouse.py
+│   └── make_sample.py
 ├── docs/
 │   ├── architecture.png
 │   ├── star_schema.png
-│   └── data_dictionary.md
+│   ├── data_dictionary.md
+│   └── data_quality_rules.md
 ├── sql/
 │   ├── 01_ddl_star_schema.sql
 │   ├── 02_dml_sample_data.sql
@@ -53,13 +70,20 @@ Model training, annotation, detector evaluation, and vision-specific setup live 
 | `.dockerignore` | Excludes credentials, local environments, and datasets from image builds |
 | `.env.example` | Example local database credentials and host port |
 | `requirements.txt` | Pinned Python dependencies for ingestion, text matching, video downloads, and dbt |
-| `airflow/` | Airflow image and a paused weekly warehouse/dbt demo workflow |
-| `dbt/` | PostgreSQL profile and the `analytics.current_food_references` view |
-| `scripts/check_warehouse.py` | Reads warehouse table counts using the standard PostgreSQL environment variables |
+| `airflow/` | Airflow image and the paused `weekly_pipeline` DAG |
+| `pipeline/` | Bronze ingestion: one Python module per source, `bronze.sql` (creates the `bronze` schema), `sources.py` (pinned source versions) and shared helpers |
+| `dbt/models/silver/` | Cleaned clips, foods and text references, plus the rejected clips (schema `silver`) |
+| `dbt/models/gold/` | Star schema and the `current_food_references` serving view (schema `gold`) |
+| `dbt/seeds/` | Versioned food dictionary, aliases, exclusion phrases and detection methods |
+| `dbt/tests/` | Custom data tests for the quality rules |
+| `sample_data/` | Versioned offline sample of CinePile and USDA SR Legacy for `mode=sample` |
+| `scripts/make_sample.py` | Rebuilds `sample_data/` from pinned versions of the full sources |
+| `scripts/check_warehouse.py` | Reads the `gold` table counts using the standard PostgreSQL environment variables |
+| `docs/data_quality_rules.md` | Cleaning, validation and integration rules |
 | `vision/` | Independent model-training project with its own Compose file, Dockerfile, dependencies, and configuration |
-| `sql/01_ddl_star_schema.sql` | Creates the PostgreSQL fact and dimension tables, constraints, and indexes |
-| `sql/02_dml_sample_data.sql` | Inserts fictional sample records for testing and demonstration |
-| `sql/03_business_queries.sql` | Runs seven example analytical queries |
+| `sql/01_ddl_star_schema.sql` | Project 1 DDL of the star schema, kept as design reference (dbt now builds it in `gold`) |
+| `sql/02_dml_sample_data.sql` | Fictional Project 1 sample records for the DDL above |
+| `sql/03_business_queries.sql` | Seven analytical queries, run against the `gold` schema |
 
 ## Proposed architecture
 
@@ -73,13 +97,13 @@ The architecture has three paths: CinePile text produces `MENTION` and `DESCRIBE
 
 In the proposed platform, a weekly **Airflow** DAG runs every step in order, services run in **Docker Compose**, and the detector is fine-tuned on a **Google Colab** GPU. The root Compose configuration provides the warehouse database, Python development tools, and local Airflow with its own metadata database. Model training runs independently using `vision/compose.yaml`.
 
-> The Airflow demo checks the existing warehouse and builds a dbt view. Full ingestion/normalization, detector training, and Power BI reporting remain to be implemented.
+In the current implementation the three layers are PostgreSQL schemas in the same warehouse database: `bronze` (loaded by Python), `silver` and `gold` (built by dbt).
 
 ## Data engineering scope
 
-The pipeline will ingest CinePile and USDA data, retain raw source records, extract food references from text, and normalize both text evidence and the versioned detections supplied by the vision workspace. It will apply quality checks, aggregate references to the scene/food/evidence/method grain, and load the PostgreSQL dimensions and fact table.
+The pipeline ingests CinePile and USDA data, keeps the raw source records in `bronze`, cleans and validates them in `silver`, extracts food references from text, and aggregates them to the scene/food/evidence/method grain in the `gold` star schema. Rows that fail a rule are kept with a reason instead of being dropped.
 
-The SQL model, example queries, a dbt view, and a paused weekly Airflow demo are implemented. Automated ingestion, detection-output loading, comprehensive warehouse transformations/tests, and dashboards still need implementation. The [vision handoff](vision/README.md#handoff-to-the-data-engineering-pipeline) describes the proposed detection records and the pipeline's responsibility for turning frame detections into scene-level facts.
+Loading the versioned detections supplied by the vision workspace is not implemented yet. The [vision handoff](vision/README.md#handoff-to-the-data-engineering-pipeline) describes the proposed detection records and the pipeline's responsibility for turning frame detections into scene-level facts.
 
 ## Data model
 
@@ -118,11 +142,10 @@ Data engineering dependencies are listed directly in `requirements.txt` with exa
 | `pyarrow` | Read CinePile Parquet files, including through pandas |
 | `psycopg[binary]` | Query PostgreSQL and load rows from Python |
 | [`python-dotenv`](https://pypi.org/project/python-dotenv/) | Read local connection settings from `.env` |
-| `spacy` | Tokenize subtitles/descriptions and match food aliases with `PhraseMatcher` |
+| `spacy` | Installed for tokenization; the current text matcher (`dict-v1`) uses a plain regex alias dictionary in dbt (`stg_text_refs`) instead |
 | `yt-dlp[default]` | Download source videos, with the YouTube challenge solver included |
-| `dbt-core` / `dbt-postgres` | Build PostgreSQL analytical views and future warehouse transformations |
+| `dbt-core` / `dbt-postgres` | Build and test the silver and gold layers |
 
-For basic phrase matching, `spacy.blank("en")` provides a tokenizer without downloading a trained language model.
 
 Airflow **3.3.2** is installed through `apache/airflow:3.3.2-python3.12`, not through the root requirements. Its pipeline tasks use an isolated virtual environment so the pipeline libraries do not change Airflow's own dependencies. Label Studio is not installed; annotation setup belongs to the independent vision project.
 
@@ -140,9 +163,9 @@ If `.env` already exists, edit it instead of copying over it. On Linux/WSL, set 
 
 Compose starts four services: `python`, warehouse `postgres`, `airflow`, and metadata `airflow-postgres`. Airflow runs in [standalone development mode](https://airflow.apache.org/docs/apache-airflow/3.3.2/start.html), starting its scheduler, DAG processor, API server, and triggerer in one container. The Python service waits for the warehouse; Airflow waits for both databases. `--wait` waits for the configured health checks. Allow extra time and memory for the first Airflow startup.
 
-The setup is for local development. Airflow is exposed only on localhost at `http://localhost:8080` (or `AIRFLOW_PORT` from `.env`). It automatically initializes its metadata database. See [Airflow setup and login](airflow/README.md) for the generated admin password and workflow commands. If `.env` predates this setup, the Airflow settings use the defaults from `.env.example` until you add them.
+The setup is for local development. Airflow is exposed only on localhost at `http://localhost:8080` (or `AIRFLOW_PORT` from `.env`). It automatically initializes its metadata database. See [Airflow setup and login](airflow/README.md) for the generated admin password and workflow commands.
 
-On the first startup, PostgreSQL runs `01_ddl_star_schema.sql` followed by `02_dml_sample_data.sql`. The database contains 3 movies, 4 scenes, 5 foods, 4 detection methods, and 11 food-reference rows.
+The warehouse starts empty. The [weekly pipeline](#weekly-pipeline) creates the `bronze` schema, and dbt builds `silver` and `gold`.
 
 ### Work in the Python container
 
@@ -156,15 +179,65 @@ docker compose exec python python -m pip check
 
 Exit Python or Bash before running the next command. The project is mounted at `/workspace`, so edits in your IDE are immediately available inside the container and files you create there appear in your project. The container stays running for interactive development; it does not automatically execute a pipeline.
 
-Compose sets the standard PostgreSQL connection variables (`PGHOST=postgres`, `PGPORT=5432`, `PGDATABASE`, `PGUSER`, and `PGPASSWORD`) in the Python service. To verify the connection and sample data without installing a host client:
+Compose sets the standard PostgreSQL connection variables (`PGHOST=postgres`, `PGPORT=5432`, `PGDATABASE`, `PGUSER`, and `PGPASSWORD`) in the Python service. To check the connection and the gold table counts without installing a host client:
 
 ```bash
-docker compose exec python python -c 'import psycopg; conn = psycopg.connect(); print(conn.execute("SELECT COUNT(*) FROM fact_food_reference").fetchone()[0]); conn.close()'
+docker compose exec python python scripts/check_warehouse.py
 ```
 
-This prints `11` for the initial demo data. Inside Docker, use the service name `postgres` and port `5432`; the host port setting in `.env` is for clients outside Docker.
+The `gold` tables exist only after the first pipeline run. Inside Docker, use the service name `postgres` and port `5432`; the host port setting in `.env` is for clients outside Docker.
 
 The [vision project](vision/README.md) has its own Compose stack, dependencies, and setup. Root startup includes the data engineering and Airflow services; it does not build, start, or configure vision services.
+
+### Weekly pipeline
+
+The `weekly_pipeline` DAG (`airflow/dags/weekly_pipeline.py`) takes CinePile and USDA SR Legacy through the three layers:
+
+```text
+ingest_cinepile ─┐
+                 ├─► dbt_silver ─► dbt_gold
+ingest_usda ─────┘
+```
+
+- **Bronze (Python):** `pipeline.ingest_cinepile` and `pipeline.ingest_usda` load the source rows unchanged into the Postgres schema `bronze` (`cinepile_rows`, `usda_*`). `bronze.ingestion_log` records the origin, row count and sha256 of each file. `pipeline/bronze.sql` creates the schema with `CREATE … IF NOT EXISTS` and never drops anything.
+- **Silver (dbt):** `dbt_silver` loads the seeds (food dictionary, aliases, exclusions, detection methods) and builds `silver.stg_cinepile_clips`, `stg_foods` and `stg_text_refs`. Clips that fail a rule keep a `reject_reason` and are listed in `silver.rejected_clips`.
+- **Gold (dbt):** `dbt_gold` builds the dimensions, `gold.fact_food_reference` and the serving view `gold.current_food_references`. Each build replaces the fact table with all current text references for the selected mode. This updates corrected batches and removes references that no longer exist, including when a batch becomes empty. Rebuilding the whole table trades speed for correctness at the current scale.
+
+Each dbt task runs `dbt build`, so the models and their tests (`unique`, `not_null`, `relationships`, `accepted_values` and the custom tests in `dbt/tests/`) run together; a failing test stops the DAG. Every cleaning and validation rule is listed in [docs/data_quality_rules.md](docs/data_quality_rules.md).
+
+The DAG has a `mode` parameter:
+
+- **`sample`** (default) reads the versioned offline sample in [`sample_data/`](sample_data/README.md): 54 clips and 46 foods, with no network access.
+- **`full`** downloads CinePile from Hugging Face at a pinned revision and the official SR Legacy zip, and checks the zip's sha256. CinePile is gated, so set `HF_TOKEN` in `.env` first.
+
+The batch id is `<mode>_<logical date>`, for example `sample_2026-11-24`.
+
+CinePile is almost static, so each weekly run ingests only the **next `clips_per_run` clips** not loaded yet. The default is 200, about what the visual step can download in a week; `0` means all remaining. The clips are taken in a fixed, shuffled order (sorted by the md5 hash of their link), so each week gets clips from many movies and the same history always gives the same next clips. The weekly batches accumulate in the warehouse. In `full` mode the run also warns when Hugging Face publishes a new CinePile revision. See [rules I1–I4](docs/data_quality_rules.md#i-weekly-increment-pipelineingest_cinepilepy).
+
+The same steps can be run by hand from the Python container, in this order:
+
+```bash
+docker compose exec python python -m pipeline.ingest_cinepile --mode sample --batch sample_test
+docker compose exec python python -m pipeline.ingest_usda --mode sample --batch sample_test
+docker compose exec python dbt build --project-dir dbt --profiles-dir dbt --vars '{"mode": "sample"}'
+```
+
+The batch id must start with `<mode>_`, because dbt selects the bronze rows by that prefix.
+
+The canonical foods, aliases and exclusion phrases live in `dbt/seeds/`. Changing them changes the text matcher, so register a new version of `subtitle_match` and `description_match` in `dbt/seeds/detection_methods.csv`. A normal `dbt build` rebuilds the facts for all batches with the current method version; historical text facts are not retained in gold, even though the method seed can retain older versions.
+
+Gold represents one mode at a time. Changing mode rebuilds silver and gold for the selected mode; USDA bronze tables are also replaced on each ingestion. Run both ingestions in the desired mode before building, or use separate databases to keep sample and full results side by side. Do not insert detector facts directly into the dbt-managed gold table: the future visual pipeline must provide its results as a source for the gold model so a rebuild preserves them.
+
+#### Integration regression test
+
+The integration test uses the offline sample and a **new, empty** database whose name starts with `tasty_ingestion_test_`. It runs ingestions and dbt builds, modifies test data to simulate corrections and empty batches, and verifies a synthetic sample-to-full mode change and the genre report. It refuses to run without the explicit opt-in or if the database already has pipeline schemas. It does not download the full dataset.
+
+```bash
+docker compose exec postgres sh -c 'createdb -U "$POSTGRES_USER" tasty_ingestion_test_run1'
+docker compose exec -e PGDATABASE=tasty_ingestion_test_run1 -e TASTY_TEST_ALLOW_MUTATIONS=1 python python -m unittest discover -s tests -p 'test_warehouse_pipeline.py' -v
+```
+
+The test leaves its data in that database for inspection. To repeat it, create another empty database with the same prefix and update both commands.
 
 ### Download videos and extract frames
 
@@ -183,16 +256,16 @@ docker compose exec python ffmpeg -i data/bronze/videos/clip_001.mp4 -vf fps=1 f
 
 Replace the example input filename with your actual local clip. These commands run only when you invoke them; Docker startup does not download videos.
 
-### Build the dbt analytical view
+### dbt
 
-The tracked dbt profile reads the same `PG*` environment variables as Python. It writes to the separate `analytics` schema, leaving the SQL-managed tables in `public`:
+The tracked dbt profile reads the same `PG*` environment variables as Python. The macro `dbt/macros/generate_schema_name.sql` writes the models to plain `silver` and `gold` schemas instead of dbt's default `<target>_<schema>` names. To check the connection or build only one layer:
 
 ```bash
 docker compose exec python dbt debug --project-dir dbt --profiles-dir dbt
-docker compose exec python dbt build --project-dir dbt --profiles-dir dbt
+docker compose exec python dbt build --project-dir dbt --profiles-dir dbt --select path:models/gold
 ```
 
-The first model, `analytics.current_food_references`, joins food and method metadata to fact rows and filters to current method versions. It contains 10 rows with the initial sample data. The rest of the warehouse transformations and data tests still need implementation.
+The `mode` variable (`sample` by default) chooses which bronze batches dbt reads.
 
 ### Update dependencies
 
@@ -226,50 +299,30 @@ docker compose down
 
 The independent vision stack is stopped separately by running `docker compose down` from `vision/`.
 
-`docker compose down` keeps the warehouse `postgres_data` volume, Airflow metadata `airflow_postgres_data`, and Airflow logs/configuration/login state in `airflow_home`. Starting the service again reuses the data; initialization scripts run only when the volume is empty. Changing SQL files or credentials in `.env` does not update an existing database automatically.
+`docker compose down` keeps the warehouse `postgres_data` volume, Airflow metadata `airflow_postgres_data`, and Airflow logs/configuration/login state in `airflow_home`. Starting the service again reuses the data. Changing the credentials in `.env` does not update an existing database.
 
-### Resetting the demo database
+### Resetting the database
 
-The following commands **delete the warehouse data, Airflow metadata/history, and Airflow logs/configuration/login state**. They then reinitialize both databases and reload the warehouse schema and samples:
+The following commands **delete the warehouse data, Airflow metadata/history, and Airflow logs/configuration/login state**. They then start both databases empty; run the `weekly_pipeline` DAG again to refill the warehouse:
 
 ```bash
 docker compose down --volumes
 docker compose up -d --build --wait
 ```
 
-If initialization fails, inspect `docker compose logs postgres` and fix the cause before resetting the demo volume. A partially initialized volume will not automatically rerun the scripts.
-
 On WSL 2, if `docker --version` reports that Docker is unavailable, start Docker Desktop and enable **Settings → Resources → WSL Integration** for your distribution. Confirm that both `docker --version` and `docker compose version` work before running the commands above.
 
 ## Running the SQL
 
-### Command line
-
-Create a database and execute the files in order from the repository root:
+`sql/03_business_queries.sql` starts with `SET search_path TO gold`, so it reads the star schema built by dbt. After a pipeline run:
 
 ```bash
-createdb tasty_screen
-psql -v ON_ERROR_STOP=1 -d tasty_screen -f sql/01_ddl_star_schema.sql
-psql -v ON_ERROR_STOP=1 -d tasty_screen -f sql/02_dml_sample_data.sql
-psql -v ON_ERROR_STOP=1 -d tasty_screen -f sql/03_business_queries.sql
+docker compose exec postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /sql/03_business_queries.sql'
 ```
 
-### pgAdmin
+For pgAdmin or another client, connect as described in [Query the database](#query-the-database), open **Tools → Query Tool** and run the same file.
 
-The scripts can also be run through the pgAdmin interface:
-
-1. Create a database named `tasty_screen`.
-2. Select the database and open **Tools → Query Tool**.
-3. Open and execute each SQL file in this order:
-   1. `sql/01_ddl_star_schema.sql`
-   2. `sql/02_dml_sample_data.sql`
-   3. `sql/03_business_queries.sql`
-
-Run each file completely before opening the next one. Query results from the final script appear in pgAdmin's **Data Output** panel.
-
-The DDL script drops and recreates the five model tables. Do not run it against a database containing data you need to preserve.
-
-The sample rows are fictional and exist only to demonstrate the schema and produce results from the example queries.
+`sql/01_ddl_star_schema.sql` and `sql/02_dml_sample_data.sql` are the Project 1 design of the star schema and its fictional example rows. They are kept as reference; the pipeline does not use them.
 
 ## Business Questions
 
@@ -283,26 +336,14 @@ The queries examine:
 6. Movies containing the most food references
 7. Visual appearances of beverages compared with solid food
 
-The sample data also retains an older detector version so you can write comparisons between versions.
+Q1, Q3 and Q7 need `VISUAL` evidence, so they return no rows until the detector output is loaded.
 
-## Current project results
+## Project status
 
-The supplied SQL produces demonstration results from fictional records, not findings about real movies. Run all seven business queries against the initialized database:
+- **Done:** the weekly Airflow DAG with text evidence (`MENTION`, `DESCRIBED`) from CinePile and the USDA catalogue, end to end; the versioned offline sample; the analytical SQL queries.
+- **Planned:** `VISUAL` evidence from the detector, the reporting notebook and the Power BI dashboards.
 
-```bash
-docker compose exec postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /sql/03_business_queries.sql'
-```
-
-Expected examples from the supplied data:
-
-| Query | Demonstration result |
-|---|---|
-| Q1: most frequent visual category | `burger/sandwich`: 3 appearances with the current detector |
-| Q3: foods both mentioned and shown | Hamburger and Soft drink in Example Movie A; Pizza in Example Movie B |
-| Q6: references by movie | Example Movie A: 8; Example Movie B: 3; Example Movie C: 3 |
-| Q7: visual beverages versus solid food | 4 beverage appearances and 4 solid-food appearances |
-
-The initial database has 11 fact rows, including a historical detector result; current-method queries exclude that historical row. Reference totals sum `occurrence_count`, so they can exceed the number of fact rows. No real-dataset analysis, trained-detector metrics, or dashboard results are available yet.
+No results on real data are recorded yet. The next step is a full `sample` run of the `weekly_pipeline` DAG, saving its log and the output of the queries as evidence.
 
 ## Data sources
 

@@ -1,0 +1,111 @@
+version: 2
+
+models:
+  - name: dim_movie
+    description: One row per movie (name + release year). SCD Type 1.
+    columns:
+      - name: movie_key
+        description: md5 of (movie name, release year).
+        data_tests: [unique, not_null]
+      - name: source_movie_name
+        data_tests: [not_null]
+      - name: release_year
+        description: Checked to be within 1900-2100 by tests/assert_release_year_in_range.sql.
+        data_tests: [not_null]
+      - name: decade
+        description: "e.g. '1990s'."
+      - name: genre
+        description: Primary genre (C5, W6). NULL when CinePile has no genre.
+
+  - name: dim_scene
+    description: One row per valid CinePile clip, with or without food.
+    columns:
+      - name: scene_key
+        description: md5 of the clip link.
+        data_tests: [unique, not_null]
+      - name: clip_link
+        data_tests: [unique, not_null]
+      - name: movie_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_movie')
+                field: movie_key
+      - name: scene_description
+        description: "W5: cleaned visual descriptions."
+      - name: n_frames_sampled
+        description: Frames processed by the detector; NULL until the visual path runs.
+
+  - name: dim_food
+    description: Canonical foods, aligned with the detector classes, with USDA nutrients. SCD Type 1.
+    columns:
+      - name: food_key
+        data_tests: [unique, not_null]
+      - name: canonical_food_name
+        data_tests: [unique, not_null]
+      - name: food_category
+        data_tests: [not_null]
+      - name: is_beverage
+        data_tests: [not_null]
+
+  - name: dim_detection_method
+    description: Detection-method versions (SCD Type 2).
+    columns:
+      - name: method_key
+        data_tests: [unique, not_null]
+      - name: confidence_threshold
+        data_tests: [not_null]
+
+  - name: fact_food_reference
+    description: >
+      Grain: one canonical food x scene x evidence type x method version.
+      Rebuilt from all current silver references for the selected mode.
+    columns:
+      - name: food_reference_key
+        description: md5 of the grain (food, scene, type, method). Its uniqueness enforces the grain.
+        data_tests: [unique, not_null]
+      - name: movie_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_movie')
+                field: movie_key
+      - name: scene_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_scene')
+                field: scene_key
+      - name: food_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_food')
+                field: food_key
+      - name: method_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_detection_method')
+                field: method_key
+      - name: reference_type
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [MENTION, DESCRIBED, VISUAL]
+      - name: original_label
+        data_tests: [not_null]
+      - name: occurrence_count
+        description: Checked to be >= 1 by tests/assert_occurrence_count_positive.sql.
+        data_tests: [not_null]
+      - name: batch_id
+        data_tests: [not_null]
+
+  - name: current_food_references
+    description: Serving view with the fact rows of current method versions plus food and method names.

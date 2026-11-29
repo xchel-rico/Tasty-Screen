@@ -1,0 +1,102 @@
+alias,canonical_food_name
+pizza,Pizza
+pizzas,Pizza
+hamburger,Hamburger
+hamburgers,Hamburger
+burger,Hamburger
+burgers,Hamburger
+cheeseburger,Hamburger
+cheeseburgers,Hamburger
+sandwich,Sandwich
+sandwiches,Sandwich
+hot dog,Hot dog
+hot dogs,Hot dog
+hotdog,Hot dog
+hotdogs,Hot dog
+fries,French fries
+french fries,French fries
+salad,Salad
+salads,Salad
+lettuce,Salad
+carrot,Carrot
+carrots,Carrot
+broccoli,Broccoli
+tomato,Tomato
+tomatoes,Tomato
+potato,Potato
+potatoes,Potato
+apple,Apple
+apples,Apple
+banana,Banana
+bananas,Banana
+oranges,Orange
+strawberry,Strawberry
+strawberries,Strawberry
+grape,Grapes
+grapes,Grapes
+bread,Bread
+toast,Bread
+bagel,Bagel
+bagels,Bagel
+croissant,Croissant
+croissants,Croissant
+pancake,Pancake
+pancakes,Pancake
+cake,Cake
+cakes,Cake
+cupcake,Cake
+cupcakes,Cake
+pie,Pie
+pies,Pie
+cookie,Cookie
+cookies,Cookie
+donut,Doughnut
+donuts,Doughnut
+doughnut,Doughnut
+doughnuts,Doughnut
+ice cream,Ice cream
+chocolate,Chocolate
+chocolates,Chocolate
+candy,Candy
+candies,Candy
+steak,Steak
+steaks,Steak
+chicken,Chicken
+bacon,Bacon
+ribs,Ribs
+turkey,Turkey
+ham,Ham
+sausage,Sausage
+sausages,Sausage
+pasta,Pasta
+spaghetti,Pasta
+noodles,Noodles
+coffee,Coffee
+espresso,Coffee
+tea,Tea
+hot chocolate,Hot chocolate
+cocoa,Hot chocolate
+beer,Beer
+beers,Beer
+wine,Wine
+wines,Wine
+champagne,Champagne
+whiskey,Spirits
+whisky,Spirits
+vodka,Spirits
+tequila,Spirits
+rum,Spirits
+bourbon,Spirits
+scotch,Spirits
+soda,Soft drink
+sodas,Soft drink
+coke,Soft drink
+cola,Soft drink
+orange juice,Orange juice
+milk,Milk
+soup,Soup
+soups,Soup
+broth,Soup
+stew,Soup
+stews,Soup
+chowder,Soup

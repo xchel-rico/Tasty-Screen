@@ -1,8 +1,23 @@
 version: 2
+
 sources:
-  - name: warehouse
-    schema: public
+  - name: bronze
+    description: Raw source data loaded by the Airflow/Python ingestion tasks (pipeline/). Never modified by dbt.
+    schema: bronze
     tables:
-      - name: fact_food_reference
-      - name: dim_food
-      - name: dim_detection_method
+      - name: cinepile_rows
+        description: CinePile v2 rows as in the Parquet files, one row per question (~32 per clip). Appended per batch.
+        columns:
+          - name: batch_id
+            description: "<mode>_<date> of the run that loaded the row."
+            data_tests: [not_null]
+          - name: yt_clip_link
+            description: YouTube link of the clip, the natural key of a scene.
+      - name: usda_food
+        description: SR Legacy food.csv, all columns as text. Replaced on every run.
+      - name: usda_food_nutrient
+        description: SR Legacy food_nutrient.csv, all columns as text. Replaced on every run.
+      - name: usda_nutrient
+        description: SR Legacy nutrient.csv (nutrient ids, names and units), all columns as text.
+      - name: ingestion_log
+        description: One row per file and batch with origin, rows loaded and sha256.

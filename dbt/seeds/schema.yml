@@ -1,0 +1,55 @@
+version: 2
+
+seeds:
+  - name: food_dictionary
+    description: >
+      Our canonical foods (dictionary dict-v1). Each food has one of the 11 detector
+      classes and an SR Legacy fdc_id. Foods without a class of their own go to "other food".
+    columns:
+      - name: canonical_food_name
+        data_tests: [unique, not_null]
+      - name: food_category
+        description: "F1: one of the 11 detector classes, so text and visual evidence share categories."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [alcoholic drink, burger-sandwich, cake-dessert, fruit, hot dog, hot drink,
+                         other food, pizza, salad-vegetables, soft drink-bottle, soup]
+      - name: meal_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [meal, snack, dessert, drink]
+      - name: fdc_id
+        data_tests: [not_null]
+
+  - name: food_aliases
+    description: Words that name each canonical food, with plurals written out (T3).
+    columns:
+      - name: alias
+        description: "Lower-case letters and spaces only (tests/assert_aliases_are_plain_words.sql)."
+        data_tests: [unique, not_null]
+      - name: canonical_food_name
+        description: "F2: every alias points to an existing canonical food."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('food_dictionary')
+                field: canonical_food_name
+
+  - name: food_exclusions
+    description: "T2: phrases that contain an alias but are not food (idioms, furniture, ...)."
+    columns:
+      - name: phrase
+        data_tests: [unique, not_null]
+
+  - name: detection_methods
+    description: "W2: detection-method versions (SCD Type 2). Add a row for each new dictionary or detector version."
+    columns:
+      - name: method_name
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [subtitle_match, description_match, yolo_detector]

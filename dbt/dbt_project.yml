@@ -1,8 +1,36 @@
 name: tasty_screen
-version: "1.0.0"
+version: "2.0.0"
 config-version: 2
 profile: tasty_screen
+
 model-paths: [models]
+seed-paths: [seeds]
+test-paths: [tests]
+macro-paths: [macros]
+
+vars:
+  # Which bronze batches to build from: 'sample' or 'full' (batch_id starts with '<mode>_').
+  mode: sample
+
+seeds:
+  tasty_screen:
+    +schema: silver
+    food_dictionary:
+      +column_types:
+        fdc_id: varchar(20)
+        is_beverage: boolean
+    detection_methods:
+      +column_types:
+        confidence_threshold: numeric(4,3)
+        valid_from: date
+        valid_to: date
+        is_current: boolean
+
 models:
   tasty_screen:
-    +materialized: view
+    silver:
+      +schema: silver
+      +materialized: table
+    gold:
+      +schema: gold
+      +materialized: table

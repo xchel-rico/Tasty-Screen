@@ -1,30 +1,55 @@
-# Food detector training
+# Food detector
 
-This is a standalone model-training project with its own Compose stack, Dockerfile, Python dependencies, and local settings. It can run without the root project, PostgreSQL, or the data engineering containers. It owns the visual-model work: frame selection, annotation, training, evaluation, and the artifacts handed to the data engineering pipeline. The [main project](../README.md) owns ingestion, normalization, the PostgreSQL model, and analytical results.
+This folder holds the visual-model work: choosing and downloading frames, annotation, the detector versions and what is handed to the data engineering pipeline. It runs on its own, without PostgreSQL or the containers of the [main project](../README.md). The main project owns ingestion, cleaning, the warehouse and the analytical results.
 
-The training configuration is a starting template. No annotated dataset, trained checkpoint, or measured detector results are included yet.
+There are two detector versions:
+
+| Version | Model | Classes | Where it runs |
+|---|---|---|---|
+| v0 | YOLO11n pre-trained on COCO, no fine-tuning | 14 COCO food, drink and tableware classes | Locally, on the laptop GPU |
+| v1 | RF-DETR medium, fine-tuned on our annotated frames | 11 project classes | Roboflow |
 
 ## Contents
 
 ```text
 vision/
 ├── README.md
-├── compose.yaml
-├── .env.example
-├── .dockerignore
-├── .gitignore
-├── Dockerfile
-├── requirements.txt
-└── configs/
-    ├── dataset.yaml
-    └── train.yaml
+├── compose.yaml, Dockerfile, .env.example, requirements.txt   # CPU Docker environment
+├── configs/
+│   ├── dataset.yaml   # the 13 starting classes, used for the pre-labels
+│   └── train.yaml     # local YOLO training template (not used for v1)
+└── scripts/
+    ├── make_selected_clips.py   # 1. choose the CinePile clips
+    ├── download_frames.py       # 2. download them and extract one frame every 2 s
+    ├── score_frames.py          # 3. score every frame with v0
+    ├── select_frames.py         # 4. choose the 1,550 frames to annotate
+    └── make_prelabels.py        # 5. v0 boxes as pre-labels for Roboflow
 ```
 
-Put local datasets under `vision/data/`, training output under `vision/runs/`, and selected checkpoints under `vision/models/`. Those artifacts are ignored by Git and excluded from Docker builds. Keep dataset/split manifests and evaluation reports in version control when they become available.
+Frames, videos, model weights and Roboflow exports with images stay out of Git (`data/`, `models/`, `runs/` and `.venv/` are ignored). The frames come from copyrighted films.
 
-## Local CPU environment
+## From clips to annotated frames
 
-From the repository root, enter this project and set up its local settings:
+The whole process, with the results measured at each step, is in [docs/frame_dataset.md](../docs/frame_dataset.md). In short:
+
+1. `make_selected_clips.py` picks 955 CinePile clips: 805 with a food word in the visual descriptions and 150 random control clips.
+2. `download_frames.py` downloaded 764 of them: 59,720 frames, 1.8 GB.
+3. `score_frames.py` scores every frame with v0 (about 15 minutes on an RTX 4060 laptop GPU).
+4. `select_frames.py` chooses 1,550 frames (70% likely food, 15% uncertain, 15% without food), split 70/15/15 by clip, in `shared_50` and 15 batches of 100.
+5. `make_prelabels.py` writes the v0 boxes as YOLO pre-labels so annotators only correct them.
+6. The frames were annotated in a private Roboflow project with 11 classes: pizza, burger-sandwich, hot dog, salad-vegetables, fruit, cake-dessert, other food, soup, hot drink, alcoholic drink, soft drink-bottle. They are the same categories the pipeline uses in `dbt/seeds/food_dictionary.csv`.
+
+## Environments
+
+Steps 1 and 2 need Python 3, `datasets`, `pandas`, `yt-dlp`, `ffmpeg` and a Hugging Face login (CinePile is gated). Steps 3 to 5 need the YOLO model and run fastest on a GPU.
+
+### Local GPU environment (used for steps 3 to 5)
+
+`vision/.venv` has PyTorch 2.14.1 + CUDA 13.0 and `ultralytics` 8.3.253. It is not built from `requirements.txt`, which pins CPU wheels that do not exist for CUDA. Close Docker Desktop while it runs: on a 14 GB laptop, Docker Desktop, a browser and the GPU together used up the RAM.
+
+### Docker CPU environment
+
+From the repository root:
 
 ```bash
 cd vision
@@ -35,91 +60,37 @@ docker compose exec vision python -m pip check
 docker compose exec vision bash
 ```
 
-If `.env` already exists, edit it instead of copying over it. The shell opens at `/workspace/vision`. Only the vision folder is mounted, so annotations, configuration edits, and training output persist in this project. The image installs its own `requirements.txt` with YOLO and CPU PyTorch; it does not read the root requirements or database settings. The build context is this folder. The Compose project is named `tasty-screen-vision` to keep its containers and network separate from the data engineering stack.
-
-All subsequent Docker commands in this guide run from `vision/` on your host, after exiting the container shell. No profile is needed. Both projects can run independently or at the same time.
-
-To rebuild after editing versions in `requirements.txt`, check status, or stop this project:
+If `.env` already exists, edit it instead of copying over it. The shell opens at `/workspace/vision`, and only this folder is mounted. The image installs `requirements.txt` (YOLO with CPU PyTorch) and does not read the root project settings. The Compose project is named `tasty-screen-vision`, so it can run at the same time as the data engineering stack.
 
 ```bash
-docker compose up -d --build --wait
+docker compose up -d --build --wait   # rebuild after changing requirements.txt
 docker compose ps
 docker compose down
 ```
 
-Stopping this project leaves the root data engineering stack running. From the repository root you can instead select this stack explicitly with `docker compose --env-file vision/.env -f vision/compose.yaml up -d --build --wait`.
+From the repository root you can also run `docker compose --env-file vision/.env -f vision/compose.yaml up -d --build --wait`.
 
-## Frame selection and annotation
+## v1 in Roboflow
 
-1. Start with a target of approximately 1,500 annotated frames across movie genres, including about 15% negative frames without food. Treat this as an initial annotation budget; use evaluation results to decide whether more examples are needed.
-2. Sample frames from clips where the text pipeline found food. Also retain a random control sample of clips to evaluate and run inference beyond clips that mention food.
-3. Use a pretrained COCO detector to propose boxes, then correct them and add missing food classes in Label Studio. COCO labels do not match all project classes; inspect every proposal.
-4. Have the three annotators label 50 shared frames. Review class disagreements and boxes with intersection over union below 0.5, then update the shared labeling guide before dividing the remaining frames.
-5. Aim for 500 frames per team member. Check class counts and merge sparse classes only after updating the class mapping and documenting a new dataset version.
+v1 is `food-annotations-1-rfdetr-medium-t1`, trained in Roboflow on the dataset version of 2026-11-29. Metrics on the test set:
 
-Use tight boxes around visible food or beverage instances. Apply the same policy for partially occluded objects, containers, and ambiguous dishes across annotators. Mark uncertain cases for review instead of guessing a class. The class IDs and 13 starting classes are defined in [configs/dataset.yaml](configs/dataset.yaml).
+| mAP@50 | Precision | Recall | F1 |
+|---|---|---|---|
+| 24.0% | 31.1% | 32.7% | 24.9% |
 
-Export labels in [Ultralytics YOLO detection format](https://docs.ultralytics.com/datasets/detect/): one text file per image, with each object represented by `class_id x_center y_center width height`. Coordinates are normalized to the image width and height. Negative frames have no object labels.
+What the confusion matrix shows:
 
-Prepare this layout locally:
+- The classes with enough examples are recognized: pizza, cake-dessert, fruit, other food, hot drink and soft drink-bottle.
+- The three drink classes are confused with each other. Alcoholic drink is the most missed class (18 objects). A glass or a bottle does not show what is inside, and annotators also hesitated there.
+- Burger-sandwich, hot dog, salad-vegetables and soup have almost no examples in the test set, so their scores carry no information but still pull the mean down.
+- The most frequent false positives are soft drink-bottle and hot drink boxes where nothing was annotated. Some of them may be real bottles or cups that were not labelled.
 
-```text
-vision/data/food/
-├── images/
-│   ├── train/
-│   ├── val/
-│   └── test/
-└── labels/
-    ├── train/
-    ├── val/
-    └── test/
-```
+None of the business questions needs to tell alcohol from soft drinks: Q7 only uses `is_beverage`. The drink confusion is therefore a known limitation, not a blocker.
 
-Image and label files share their filename stem. Split roughly 70/15/15 into training, validation, and test sets **by clip**, so consecutive frames cannot leak across splits. Group by movie instead if the evaluation is intended to measure performance on unseen movies. Save the split manifest with clip IDs, movie IDs, frame timestamps, and dataset version.
-
-## Training
-
-Fine-tune the pretrained `yolo11n.pt` detector using [configs/train.yaml](configs/train.yaml). The initial epoch count and batch size are experiment settings, not measured optimal values. Follow the [Ultralytics training documentation](https://docs.ultralytics.com/modes/train/) for parameter details.
-
-After the annotated dataset is ready, run from `vision/` on your host:
-
-```bash
-docker compose exec vision yolo detect train cfg=configs/train.yaml
-```
-
-The first run may download the pretrained weights. By default, the configuration uses CPU and writes output under `vision/runs/food-v1/`; repeated runs may receive numbered directories. Inspect the actual output path printed by YOLO. Do not assume a training duration before benchmarking the dataset and hardware.
-
-For a smaller local trial, override the training parameters:
-
-```bash
-docker compose exec vision yolo detect train cfg=configs/train.yaml epochs=1 batch=2 name=food-smoke
-```
-
-### Google Colab / GPU training
-
-Use a Colab GPU runtime for the full training experiment. Copy this folder, annotations, and split manifest into the runtime, and update `path` in `configs/dataset.yaml` to the dataset's absolute location there. Install `ultralytics==8.3.253` in that runtime using its GPU-compatible PyTorch installation; do not install the local CPU-only `torch` and `torchvision` pins from `vision/requirements.txt`.
-
-From the copied `vision/` folder, run `yolo detect train cfg=configs/train.yaml device=0`. Adjust batch size to GPU memory. Record `pip freeze`, GPU type, seed, training arguments, and dataset version with the experiment. Copy checkpoints and reports out of Colab before the runtime expires. The local Docker image does not configure CUDA or GPU access.
-
-## Evaluation and model selection
-
-Use validation data to select model settings and the inference confidence threshold. Once those choices are fixed, evaluate on the held-out test set. Report mAP@0.5, mAP@0.5:0.95, per-class precision/recall, class support, and false positives on negative frames. Include errors involving beverages, containers, occlusion, and small food objects.
-
-For the first run's checkpoint, evaluation commands from `vision/` on your host are:
-
-```bash
-docker compose exec vision yolo detect val model=runs/food-v1/weights/best.pt data=configs/dataset.yaml split=val device=cpu project=runs name=food-v1-val
-docker compose exec vision yolo detect val model=runs/food-v1/weights/best.pt data=configs/dataset.yaml split=test device=cpu project=runs name=food-v1-test
-```
-
-Replace the checkpoint path if YOLO selected a numbered run directory. Record the validation-selected threshold separately from the confidence settings used to compute evaluation curves.
-
-For each released model, preserve the checkpoint and its SHA-256 checksum, model name/version, class mapping, dataset/split version, configuration, environment, metrics, selected threshold, and a short error analysis. Store large checkpoints outside Git and record their artifact location. There is no trained-model release or evaluation report yet.
+`configs/train.yaml` was the starting template for training YOLO locally. It was not used for v1.
 
 ## Handoff to the data engineering pipeline
 
-The proposed raw detection record contains `clip_link`, `frame_time_sec`, `original_label`, `confidence`, `bbox_xyxy`, `model_name`, `model_version`, and `batch_id`. Record bounding-box coordinates in pixels with the source image dimensions. Preserve the raw output so normalization can be repeated. Export scripts and this interface still need implementation.
+Still to do. The proposed raw detection record has `clip_link`, `frame_time_sec`, `original_label`, `confidence`, `bbox_xyxy` (pixels, with the image size), `model_name`, `model_version` and `batch_id`. The raw output is kept so the cleaning can be repeated.
 
-The pipeline will map detector labels to canonical foods, register the model and threshold in `dim_detection_method`, merge repeated detections into scene-level appearances, and load `VISUAL` facts into `fact_food_reference`. It must compute `occurrence_count`, confidence aggregates, and `first_seen_sec` at the [documented fact grain](../docs/data_dictionary.md). A frame detection is not automatically a distinct food appearance; define and version the temporal merging rule before loading facts.
-
-Training code, notebooks, annotation guides, and evaluation reports should be added here. Pipeline ingestion and warehouse loading belong in the main project.
+The pipeline then maps the detector classes to food categories, registers each model and its threshold in `dim_detection_method`, merges repeated detections into appearances per scene and loads the `VISUAL` facts into `fact_food_reference`. A detection in one frame is not an appearance by itself: the merging rule has to be defined and versioned. The detector only gives a category, so the queries that compare `MENTION` and `VISUAL` facts (Q3) match them by `food_category`.
