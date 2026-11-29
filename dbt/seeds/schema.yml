@@ -1,6 +1,14 @@
 version: 2
 
 seeds:
+  - name: food_categories
+    description: "The 11 detector classes, with is_beverage. Single list of categories for text and visual evidence."
+    columns:
+      - name: food_category
+        data_tests: [unique, not_null]
+      - name: is_beverage
+        data_tests: [not_null]
+
   - name: food_dictionary
     description: >
       Our canonical foods (dictionary dict-v1). Each food has one of the 11 detector
@@ -9,13 +17,13 @@ seeds:
       - name: canonical_food_name
         data_tests: [unique, not_null]
       - name: food_category
-        description: "F1: one of the 11 detector classes, so text and visual evidence share categories."
+        description: "F1: one of the 11 detector classes (seed food_categories), so text and visual evidence share categories."
         data_tests:
           - not_null
-          - accepted_values:
+          - relationships:
               arguments:
-                values: [alcoholic drink, burger-sandwich, cake-dessert, fruit, hot dog, hot drink,
-                         other food, pizza, salad-vegetables, soft drink-bottle, soup]
+                to: ref('food_categories')
+                field: food_category
       - name: meal_type
         data_tests:
           - accepted_values:

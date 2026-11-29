@@ -109,14 +109,15 @@ Loading the versioned detections supplied by the vision workspace is not impleme
 
 ![Star schema](docs/star_schema.png)
 
-The star schema uses `fact_food_reference` as its central table and contains four dimensions:
+The star schema uses `fact_food_reference` as its central table and contains five dimensions:
 
 - `dim_movie`
 - `dim_scene`
 - `dim_food`
+- `dim_food_category`
 - `dim_detection_method`
 
-**Grain of `fact_food_reference`:** Each fact row represents one canonical food in one scene, for one evidence type and one detection-method version. The supported evidence types are:
+**Grain of `fact_food_reference`:** Each fact row represents one food in one scene, for one evidence type and one detection-method version. Text evidence knows the exact food (`food_key`); the detector only knows the category, so visual rows have `food_key` NULL. Every row has a `food_category_key`. The supported evidence types are:
 
 - `MENTION` — found in subtitles
 - `DESCRIBED` — found in the scene description

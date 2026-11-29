@@ -7,12 +7,12 @@
 SET search_path TO gold;
 
 -- Q1. Which food categories are shown on screen most often?
-SELECT f.food_category, SUM(r.occurrence_count) AS appearances
+SELECT c.food_category, SUM(r.occurrence_count) AS appearances
 FROM fact_food_reference r
-JOIN dim_food f             ON f.food_key   = r.food_key
-JOIN dim_detection_method d ON d.method_key = r.method_key
+JOIN dim_food_category c    ON c.food_category_key = r.food_category_key
+JOIN dim_detection_method d ON d.method_key        = r.method_key
 WHERE r.reference_type = 'VISUAL' AND d.is_current
-GROUP BY f.food_category
+GROUP BY c.food_category
 ORDER BY appearances DESC;
 
 -- Q2. Which foods are mentioned most often in dialogue?
@@ -25,14 +25,17 @@ ORDER BY mentions DESC
 LIMIT 20;
 
 -- Q3. In which scenes is the same food both mentioned and shown?
-SELECT m.movie_title, s.clip_title, f.canonical_food_name
+-- Compared by category: "beer" in the dialogue and an alcoholic drink on screen match.
+SELECT m.movie_title, s.clip_title, c.food_category,
+       STRING_AGG(DISTINCT f.canonical_food_name, ', ') AS foods_mentioned
 FROM fact_food_reference r
-JOIN dim_movie m            ON m.movie_key  = r.movie_key
-JOIN dim_scene s            ON s.scene_key  = r.scene_key
-JOIN dim_food  f            ON f.food_key   = r.food_key
-JOIN dim_detection_method d ON d.method_key = r.method_key
+JOIN dim_movie m            ON m.movie_key         = r.movie_key
+JOIN dim_scene s            ON s.scene_key         = r.scene_key
+JOIN dim_food_category c    ON c.food_category_key = r.food_category_key
+LEFT JOIN dim_food f        ON f.food_key          = r.food_key
+JOIN dim_detection_method d ON d.method_key        = r.method_key
 WHERE r.reference_type IN ('MENTION', 'VISUAL') AND d.is_current
-GROUP BY m.movie_title, s.clip_title, f.canonical_food_name
+GROUP BY m.movie_title, s.clip_title, c.food_category
 HAVING COUNT(DISTINCT r.reference_type) = 2;
 
 -- Q4. Which genres have the highest food reference rate per 100 scenes?
@@ -57,19 +60,21 @@ LEFT JOIN refs r ON r.genre IS NOT DISTINCT FROM s.genre
 ORDER BY refs_per_100_scenes DESC;
 
 -- Q5. Which food categories appear across the widest range of genres?
-SELECT f.food_category, COUNT(DISTINCT m.genre) AS n_genres
+SELECT c.food_category, COUNT(DISTINCT m.genre) AS n_genres
 FROM fact_food_reference r
-JOIN dim_food  f ON f.food_key  = r.food_key
-JOIN dim_movie m ON m.movie_key = r.movie_key
-GROUP BY f.food_category
-ORDER BY n_genres DESC, f.food_category;
+JOIN dim_food_category c ON c.food_category_key = r.food_category_key
+JOIN dim_movie m         ON m.movie_key         = r.movie_key
+GROUP BY c.food_category
+ORDER BY n_genres DESC, c.food_category;
 
 -- Q6. Which movies feature the highest number of food references?
+-- distinct_categories also counts VISUAL facts; distinct_foods does not.
 SELECT m.movie_title,
        m.release_year,
        m.genre,
        SUM(r.occurrence_count)                       AS food_references,
        COUNT(DISTINCT r.food_key)                    AS distinct_foods,
+       COUNT(DISTINCT r.food_category_key)           AS distinct_categories,
        COUNT(DISTINCT r.scene_key)                   AS scenes_with_food
 FROM fact_food_reference r
 JOIN dim_movie m            ON m.movie_key  = r.movie_key
@@ -80,11 +85,11 @@ ORDER BY food_references DESC
 LIMIT 10;
 
 -- Q7. Are beverages shown more often than solid food?
-SELECT CASE WHEN f.is_beverage THEN 'beverage' ELSE 'solid food' END AS kind,
+SELECT CASE WHEN c.is_beverage THEN 'beverage' ELSE 'solid food' END AS kind,
        SUM(r.occurrence_count) AS appearances
 FROM fact_food_reference r
-JOIN dim_food f             ON f.food_key   = r.food_key
-JOIN dim_detection_method d ON d.method_key = r.method_key
+JOIN dim_food_category c    ON c.food_category_key = r.food_category_key
+JOIN dim_detection_method d ON d.method_key        = r.method_key
 WHERE r.reference_type = 'VISUAL' AND d.is_current
 GROUP BY 1
 ORDER BY appearances DESC;

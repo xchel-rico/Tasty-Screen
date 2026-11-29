@@ -1,4 +1,4 @@
--- fact_food_reference. Grain: one canonical food x scene x evidence type x method version.
+-- fact_food_reference. Grain: one food x scene x evidence type x method version.
 --
 -- Rebuild from the selected mode's complete silver input on every run. This also
 -- removes facts from corrected or emptied batches and supports mode changes. Visual
@@ -22,6 +22,7 @@ select
     s.movie_key,
     s.scene_key,
     f.food_key,
+    f.food_category_key,
     d.method_key,
     r.reference_type,
     r.original_label,
