@@ -93,8 +93,31 @@ None of the business questions needs to tell alcohol from soft drinks: Q7 only u
 
 ## Handoff to the data engineering pipeline
 
-The local visual entry point described in the [main README](../README.md#process-local-frames-into-visual-silver-data) reads the checkpoint at `vision/models/weights.pt` and bronze frames. It writes the raw numeric detections to bronze, then validates and maps them to food categories in file-based silver. Results retain clip, timestamp, confidence, pixel bounding boxes, image dimensions, checkpoint hash, processing settings, and batch ID. Frames with no detections remain present.
+The visual entry point (`pipeline/visual_silver.py`) reads the checkpoint at `vision/models/weights.pt` and bronze frames. It writes the raw numeric detections to bronze, then validates and maps them to food categories in file-based silver. Results retain clip, timestamp, confidence, pixel bounding boxes, image dimensions, checkpoint hash, processing settings, and batch ID. Frames with no detections remain present.
 
-The weekly DAG runs inference when a batch manifest is available. dbt registers the model and threshold, groups detections using the three-second category-presence rule described in the main README, and loads category-level `VISUAL` facts. These episodes approximate presence; they do not track individual objects. Automatic frame extraction and manifest creation remain to be implemented.
+The weekly DAG runs inference when a batch manifest is available. dbt registers the model and threshold, groups detections using the three-second category-presence rule described in the [main README](../README.md#data-model), and loads category-level `VISUAL` facts. These episodes approximate presence; they do not track individual objects. Automatic frame extraction and manifest creation remain to be implemented; the [getting started notebook](../getting_started.ipynb) (section 7) shows the manual steps for the sample.
 
 The detector gives a category, so queries that compare `MENTION` and `VISUAL` facts (Q3) must match them by `food_category`. Pipeline ingestion and warehouse loading belong in the main project.
+
+### Run inference outside the DAG
+
+The checkpoint is ignored by Git. It was trained with RF-DETR Small at 512 × 512 pixels with stretch resizing. Its eleven classes use IDs 0–10 and are recorded in `vision/configs/food_class_order.json`. To test it on frames without Airflow or PostgreSQL, from the repository root:
+
+1. Place frames in `data/bronze/images/`. Copy `examples/visual_frames.json` to `data/bronze/visual_frames.json` and list each frame with its project-relative image path, clip link, and timestamp in seconds.
+2. Build the CPU inference image once. This downloads its dependencies; inference itself runs without network access:
+
+   ```bash
+   docker compose --profile visual build visual-inference
+   ```
+
+3. Run inference and silver processing:
+
+   ```bash
+   docker compose run --rm visual-inference python -m pipeline.visual_silver \
+     --manifest data/bronze/visual_frames.json \
+     --batch visual_001
+   ```
+
+   The default confidence threshold is `0.40`; use `--confidence 0.35` to try a lower one. Evaluate the threshold on labeled validation frames.
+
+The command writes unmodified numeric detections to `data/bronze/detections/visual_001.json`, then validates boxes and maps class IDs to food categories in `data/silver/visual_detections/visual_001.json`. Broad classes such as `fruit` remain categories; they are not guessed as a specific canonical food. A batch ID cannot overwrite an existing output. If a class is unmapped or a detection fails validation, raw output remains available and silver is not written; correct the mapping or input and use a new batch ID. This command only writes files; the weekly DAG runs the same code and also loads the output into PostgreSQL.

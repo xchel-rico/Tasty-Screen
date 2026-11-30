@@ -53,7 +53,8 @@ refs AS (
     WHERE d.is_current
     GROUP BY m.genre
 )
-SELECT s.genre,
+-- A few CinePile movies have no genre in the source; they are shown as 'Unknown'.
+SELECT COALESCE(s.genre, 'Unknown') AS genre,
        ROUND(100.0 * COALESCE(r.n_refs, 0) / s.n_scenes, 1) AS refs_per_100_scenes
 FROM scenes s
 LEFT JOIN refs r ON r.genre IS NOT DISTINCT FROM s.genre

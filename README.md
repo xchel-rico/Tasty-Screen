@@ -1,115 +1,45 @@
 # Tasty Screen
 
-Tasty Screen is a data-modeling project for analyzing food references in movies. It brings together food mentioned in subtitles, described in scenes, and detected in video frames within a PostgreSQL star schema.
+Tasty Screen looks at food in movies. It collects food mentioned in subtitles, food described in scenes and food detected in video frames, and stores everything in a PostgreSQL star schema.
 
-This repository holds the data pipeline and the analytical model, with local visual inference. The food detector's annotation, training and evaluation are described in [`vision/`](vision/README.md). What is done and what is still planned is listed in [Project status](#project-status).
+This repository contains the data pipeline and the analytical model. The training of the food detector is documented separately in [`vision/`](vision/README.md).
 
-## Repository contents
+## Quick start
 
-```text
-.
-├── .env.example
-├── .dockerignore
-├── compose.yaml
-├── Dockerfile
-├── README.md
-├── requirements.txt
-├── airflow/
-│   ├── Dockerfile
-│   ├── README.md
-│   └── dags/weekly_pipeline.py
-├── pipeline/
-│   ├── common.py
-│   ├── sources.py
-│   ├── bronze.sql
-│   ├── ingest_cinepile.py
-│   └── ingest_usda.py
-├── dbt/
-│   ├── dbt_project.yml
-│   ├── profiles.yml
-│   ├── macros/
-│   ├── seeds/
-│   ├── tests/
-│   └── models/
-│       ├── sources.yml
-│       ├── silver/
-│       └── gold/
-├── sample_data/
-│   ├── README.md
-│   ├── cinepile/
-│   └── usda/
-├── scripts/
-│   ├── check_warehouse.py
-│   └── make_sample.py
-├── docs/
-│   ├── architecture.png
-│   ├── star_schema.png
-│   ├── data_dictionary.md
-│   └── data_quality_rules.md
-├── sql/
-│   ├── 01_ddl_star_schema.sql
-│   ├── 02_dml_sample_data.sql
-│   └── 03_business_queries.sql
-└── vision/
-    ├── README.md
-    ├── compose.yaml
-    ├── .env.example
-    ├── .dockerignore
-    ├── .gitignore
-    ├── Dockerfile
-    ├── requirements.txt
-    └── configs/
-        ├── dataset.yaml
-        └── train.yaml
+You only need Docker with Docker Compose v2. Python, PostgreSQL, Airflow and dbt all run in containers.
+
+```bash
+cp .env.example .env          # then set POSTGRES_PASSWORD (see Configuration)
+docker compose up -d --build --wait
 ```
 
-| File | Description |
-|---|---|
-| `compose.yaml` | Runs the Python environment, warehouse PostgreSQL, local Airflow, and a separate Airflow metadata PostgreSQL |
-| `Dockerfile` | Builds the Python 3.12 data engineering development image |
-| `.dockerignore` | Excludes credentials, local environments, and datasets from image builds |
-| `.env.example` | Example local database credentials and host port |
-| `requirements.txt` | Pinned Python dependencies for ingestion, text matching, video downloads, and dbt |
-| `airflow/` | Airflow image and the paused `weekly_pipeline` DAG |
-| `pipeline/` | Bronze ingestion: one Python module per source, `bronze.sql` (creates the `bronze` schema), `sources.py` (pinned source versions) and shared helpers |
-| `dbt/models/silver/` | Cleaned clips, foods and text references, plus the rejected clips (schema `silver`) |
-| `dbt/models/gold/` | Star schema and the `current_food_references` serving view (schema `gold`) |
-| `dbt/seeds/` | Versioned food dictionary, aliases, exclusion phrases and detection methods |
-| `dbt/tests/` | Custom data tests for the quality rules |
-| `sample_data/` | Versioned offline sample of CinePile and USDA SR Legacy for `mode=sample` |
-| `scripts/make_sample.py` | Rebuilds `sample_data/` from pinned versions of the full sources |
-| `scripts/check_warehouse.py` | Reads the `gold` table counts using the standard PostgreSQL environment variables |
-| `docs/data_quality_rules.md` | Cleaning, validation and integration rules |
-| `vision/` | Independent model-training project with its own Compose file, Dockerfile, dependencies, and configuration |
-| `sql/01_ddl_star_schema.sql` | Project 1 DDL of the star schema, kept as design reference (dbt now builds it in `gold`) |
-| `sql/02_dml_sample_data.sql` | Fictional Project 1 sample records for the DDL above |
-| `sql/03_business_queries.sql` | Seven analytical queries, run against the `gold` schema |
+1. Open Airflow at `http://localhost:8080`. The user is `admin`; [airflow/README.md](airflow/README.md) explains where to find the password.
+2. Unpause `weekly_pipeline` and trigger it with `mode = sample`. The sample is included in the repository, so no download or token is needed.
+3. Run the [business queries](#business-questions-and-results).
 
-## Proposed architecture
+The [getting started notebook](getting_started.ipynb) goes through the same steps in more detail and also shows how to add the visual part to the sample run.
 
-The architecture has three paths: CinePile text produces `MENTION` and `DESCRIBED` evidence, the USDA catalogue provides canonical foods and aliases, and clip frames produce `VISUAL` evidence. The paths converge during normalization before loading the analytical model.
+## Architecture
+
+There are three sources of evidence. CinePile gives the text of each clip (subtitles and scene descriptions), USDA gives the list of canonical foods, and the video frames give what the detector sees on screen.
 
 ![Architecture](docs/architecture.png)
 
-- **Bronze** — data exactly as downloaded (CinePile Parquet, SR Legacy CSV, frames), never modified.
-- **Silver** — cleaned and processed: one row per clip, food found in text (`MENTION`, `DESCRIBED`) and in frames (`VISUAL`), normalised to canonical foods, with quality checks.
-- **Gold** — star schema in PostgreSQL, built and tested with dbt, read by PowerBI.
+The warehouse follows the medallion architecture:
 
-In the proposed platform, a weekly **Airflow** DAG runs every step in order, services run in **Docker Compose**, and the detector is fine-tuned on a **Google Colab** GPU. The root Compose configuration provides the warehouse database, Python development tools, and local Airflow with its own metadata database. Model training runs independently using `vision/compose.yaml`.
+- **Bronze**: the data as it was downloaded, loaded by Python and never modified. Frame images and the raw detector output also stay on disk.
+- **Silver**: built by dbt. Clips are cleaned and deduplicated, and food is found in the text and normalised to canonical foods. Rows that break a rule are not deleted; they keep the reason they were rejected.
+- **Gold**: built by dbt. This is the star schema used by the analytical queries.
 
-In the current implementation the three layers are PostgreSQL schemas: `bronze` (loaded by Python), `silver` and `gold` (built by dbt). Visual frame files and detection JSON also remain on local disk.
+Airflow runs all the steps once a week, and every service runs in Docker Compose.
 
-## Data engineering scope
-
-The pipeline ingests CinePile and USDA data, keeps the raw source records in `bronze`, cleans and validates them in `silver`, extracts food references from text, and aggregates them to the scene/food/evidence/method grain in the `gold` star schema. Rows that fail a rule are kept with a reason instead of being dropped.
-
-Local visual inference produces file-based detections and loads them into the warehouse when a batch manifest is supplied. The [vision handoff](vision/README.md#handoff-to-the-data-engineering-pipeline) describes how frame detections become scene-level facts.
+The detector is trained outside the pipeline (see [vision/](vision/README.md)). We pre-labelled frames with a YOLO model, annotated them in Roboflow and fine-tuned RF-DETR there on our 11 food classes. The pipeline does not call Roboflow: Airflow runs the exported model on the CPU.
 
 ## Data model
 
 ![Star schema](docs/star_schema.png)
 
-The star schema uses `fact_food_reference` as its central table and contains five dimensions:
+The central table is `fact_food_reference`, with five dimensions:
 
 - `dim_movie`
 - `dim_scene`
@@ -117,108 +47,42 @@ The star schema uses `fact_food_reference` as its central table and contains fiv
 - `dim_food_category`
 - `dim_detection_method`
 
-**Grain of `fact_food_reference`:** Each fact row represents one food in one scene, for one evidence type and one detection-method version. Text evidence knows the exact food (`food_key`); the detector only knows the category, so visual rows have `food_key` NULL. Every row has a `food_category_key`. The supported evidence types are:
+**Grain:** one row per food, scene, evidence type and version of the detection method. There are three evidence types:
 
-- `MENTION` — found in subtitles
-- `DESCRIBED` — found in the scene description
-- `VISUAL` — detected in video frames
+- `MENTION`: found in the subtitles
+- `DESCRIBED`: found in the scene description
+- `VISUAL`: detected in the video frames
 
-Repeated references at the same grain are stored in `occurrence_count`. Detection methods are versioned so that results remain reproducible when a text matcher or visual model changes.
+Text tells us the exact food ("beer"), but the detector only knows the category ("alcoholic drink"). That is why visual rows have `food_key` NULL, while every row has a `food_category_key`. If the same food appears several times at the same grain, the row stores it in `occurrence_count`. Detection methods are versioned, so when the text matcher or the model changes we can still tell which version produced each result.
 
-## Requirements
+Gold also has two detail tables for the visual evidence: `frame` (one row per extracted frame) and `frame_detection` (one row per bounding box). `fact_food_reference` is built from them. Several boxes of the same category in one frame count once, and positive frames less than three seconds apart are counted as the same appearance (rule `presence3s-v1`). This is an approximation, not object tracking. All columns are described in the [data dictionary](docs/data_dictionary.md).
 
-New to the project? Follow the [getting started notebook](getting_started.ipynb) to set up the local stack and run your first Airflow DAG.
+## Weekly pipeline
 
-- Docker Engine or Docker Desktop with Docker Compose v2 for the container setup below. Python, PostgreSQL, and Python libraries are installed inside containers; no host installations are required.
-- Alternatively, PostgreSQL and the `psql` command-line client for the manual setup.
+The `weekly_pipeline` DAG (`airflow/dags/weekly_pipeline.py`) runs once a week. It starts paused and can also be triggered by hand.
 
-### Python dependencies and exact versions
+![Airflow DAG run](docs/airflow_dag.png)
 
-The Dockerfile uses the [official Python image](https://hub.docker.com/_/python), with Python **3.12.16** on Debian Bookworm. The development image installs the pipeline libraries, FFmpeg, and Deno for video processing and YouTube JavaScript challenges. Airflow uses its own official image and installs the same pipeline tools in a separate virtual environment.
+- **Bronze (Python):** `ingest_cinepile` and `ingest_usda` load the two sources. `ingest_visual` runs the detector if frames were prepared for this batch, and saves the result in `bronze.visual_batches`. `bronze.ingestion_log` keeps track of the loaded files.
+- **Silver (dbt):** `dbt_silver` loads the seeds (food dictionary, aliases, categories) and builds the cleaned models. Rejected clips end up in `silver.rejected_clips`.
+- **Gold (dbt):** `dbt_gold` builds the star schema, the frame tables and the view `gold.current_food_references`.
 
-Data engineering dependencies are listed directly in `requirements.txt` with exact versions. Docker installs them with pip, which resolves their indirect dependencies automatically; this is not a complete lockfile. Training dependencies are maintained separately in [`vision/requirements.txt`](vision/requirements.txt).
+Both dbt tasks run `dbt build`, which runs the tests together with the models (`unique`, `not_null`, `relationships`, `accepted_values` and our own tests in `dbt/tests/`). If a test fails, the DAG stops. The cleaning rules are listed in [docs/data_quality_rules.md](docs/data_quality_rules.md), and [`tests/`](tests/README.md) has some extra Python tests.
 
-| Package | Use in the planned pipeline |
-|---|---|
-| [`huggingface-hub`](https://huggingface.co/docs/huggingface_hub/guides/download) | Download CinePile source files from Hugging Face |
-| `pandas` | Clean and transform tabular data and read USDA CSV files |
-| `pyarrow` | Read CinePile Parquet files, including through pandas |
-| `psycopg[binary]` | Query PostgreSQL and load rows from Python |
-| [`python-dotenv`](https://pypi.org/project/python-dotenv/) | Read local connection settings from `.env` |
-| `spacy` | Installed for tokenization; the current text matcher (`dict-v1`) uses a plain regex alias dictionary in dbt (`stg_text_refs`) instead |
-| `yt-dlp[default]` | Download source videos, with the YouTube challenge solver included |
-| `dbt-core` / `dbt-postgres` | Build and test the silver and gold layers |
+The dbt lineage graph below shows how the bronze sources (green) and the seeds go through silver into gold, and which tests check each model.
 
+![dbt lineage graph](docs/dbt_dag.png)
 
-Airflow **3.3.2** is installed through `apache/airflow:3.3.2-python3.12`, not through the root requirements. Its pipeline tasks use an isolated virtual environment so the pipeline libraries do not change Airflow's own dependencies. Label Studio is not installed; annotation setup belongs to the independent vision project.
+**Parameters**
 
-## Running with Docker
+- `mode`: `sample` (default) uses the small sample in [`sample_data/`](sample_data/README.md), 54 clips and 46 foods. `full` downloads CinePile from Hugging Face and the USDA zip, and needs `HF_TOKEN`.
+- `clips_per_run`: CinePile hardly changes, so each run only loads the next 200 clips that are not in the warehouse yet (`0` loads all of them). See [rules I1–I4](docs/data_quality_rules.md#i-weekly-increment-pipelineingest_cinepilepy).
 
-Run these commands from the repository root:
+**Running it again.** Every run writes its rows under a batch id `<mode>_<date>`, for example `sample_2026-11-24`. Running the same day again replaces that batch instead of adding duplicates, and gold is rebuilt from silver. Gold holds one mode at a time. If you change the seeds, read [rule W7](docs/data_quality_rules.md#w-star-schema-dbtmodelsgold).
 
-```bash
-cp .env.example .env
-# Edit .env to choose your local database password.
-docker compose up -d --build --wait
-```
+**Visual step.** `ingest_visual` looks for a list of frames in `data/bronze/frame_manifests/<batch_id>.json` ([example](examples/visual_frames.json)) and for the model in `vision/models/weights.pt`, which is not in Git. With no list, the step is skipped and the rest of the pipeline continues. A broken list or a missing model makes the task fail. For each clip, dbt keeps only the latest batch, so a list must contain all the frames of the clips it includes. Downloading the clips and writing the list is still manual; section 7 of the [notebook](getting_started.ipynb) shows how to do it for the sample. To run the detector without Airflow, see [vision/README.md](vision/README.md#run-inference-outside-the-dag).
 
-If `.env` already exists, edit it instead of copying over it. On Linux/WSL, set `LOCAL_UID` and `LOCAL_GID` in `.env` to the output of `id -u` and `id -g` if they differ from 1000. This makes files created in the mounted project folder belong to your local user.
-
-Compose starts four services: `python`, warehouse `postgres`, `airflow`, and metadata `airflow-postgres`. Airflow runs in [standalone development mode](https://airflow.apache.org/docs/apache-airflow/3.3.2/start.html), starting its scheduler, DAG processor, API server, and triggerer in one container. The Python service waits for the warehouse; Airflow waits for both databases. `--wait` waits for the configured health checks. Allow extra time and memory for the first Airflow startup.
-
-The setup is for local development. Airflow is exposed only on localhost at `http://localhost:8080` (or `AIRFLOW_PORT` from `.env`). It automatically initializes its metadata database. See [Airflow setup and login](airflow/README.md) for the generated admin password and workflow commands.
-
-The warehouse starts empty. The [weekly pipeline](#weekly-pipeline) creates the `bronze` schema, and dbt builds `silver` and `gold`.
-
-### Work in the Python container
-
-Open Python, open a shell, or check the installed dependencies:
-
-```bash
-docker compose exec python python
-docker compose exec python bash
-docker compose exec python python -m pip check
-```
-
-Exit Python or Bash before running the next command. The project is mounted at `/workspace`, so edits in your IDE are immediately available inside the container and files you create there appear in your project. The container stays running for interactive development; it does not automatically execute a pipeline.
-
-Compose sets the standard PostgreSQL connection variables (`PGHOST=postgres`, `PGPORT=5432`, `PGDATABASE`, `PGUSER`, and `PGPASSWORD`) in the Python service. To check the connection and the gold table counts without installing a host client:
-
-```bash
-docker compose exec python python scripts/check_warehouse.py
-```
-
-The `gold` tables exist only after the first pipeline run. Inside Docker, use the service name `postgres` and port `5432`; the host port setting in `.env` is for clients outside Docker.
-
-The [vision project](vision/README.md) has its own Compose stack for annotation and training. The root Airflow image includes a separate CPU inference environment.
-
-### Weekly pipeline
-
-The `weekly_pipeline` DAG (`airflow/dags/weekly_pipeline.py`) takes CinePile and USDA SR Legacy through the three layers:
-
-```text
-ingest_cinepile ─► ingest_visual ─┐
-ingest_usda ─────────────────────┴─► dbt_silver ─► dbt_gold
-```
-
-- **Bronze (Python):** `pipeline.ingest_cinepile` and `pipeline.ingest_usda` load source rows; `pipeline.ingest_visual` processes a batch manifest if present and stores model output in `bronze.visual_batches`. `bronze.ingestion_log` records source files. `pipeline/bronze.sql` creates the schema with `CREATE … IF NOT EXISTS` and never drops anything.
-- **Silver (dbt):** `dbt_silver` loads the seeds and builds the cleaned clip, food, text, and visual models. Clips that fail a rule keep a `reject_reason` and are listed in `silver.rejected_clips`.
-- **Gold (dbt):** `dbt_gold` builds the dimensions, `gold.fact_food_reference` and the serving view `gold.current_food_references`. Each build replaces the fact table with text and visual references for the selected mode.
-
-Each dbt task runs `dbt build`, so the models and their tests (`unique`, `not_null`, `relationships`, `accepted_values` and the custom tests in `dbt/tests/`) run together; a failing test stops the DAG. Every cleaning and validation rule is listed in [docs/data_quality_rules.md](docs/data_quality_rules.md).
-
-The DAG has a `mode` parameter:
-
-- **`sample`** (default) reads the versioned offline sample in [`sample_data/`](sample_data/README.md): 54 clips and 46 foods, with no network access.
-- **`full`** downloads CinePile from Hugging Face at a pinned revision and the official SR Legacy zip, and checks the zip's sha256. CinePile is gated, so set `HF_TOKEN` in `.env` first.
-
-The batch id is `<mode>_<logical date>`, for example `sample_2026-11-24`. For visual processing, supply `data/bronze/frame_manifests/<batch_id>.json` before the run, using [the example manifest](examples/visual_frames.json). Each clip link must already be in the selected mode's CinePile bronze data. If the manifest is absent, the visual task skips inference and the text pipeline continues. A present but invalid manifest, missing checkpoint, or failed inference fails the task. Frame extraction and manifest generation are not automatic.
-
-The Airflow image uses CPU inference and defaults to confidence `0.40`; set `VISUAL_CONFIDENCE=0.35` in `.env` and recreate Airflow to change it. A repeated batch replaces its database output after successful processing; its individual JSON files remain on disk. For each clip and model version, dbt uses the latest processed batch, so each manifest should include the complete set of frames to use for that clip.
-
-CinePile is almost static, so each weekly run ingests only the **next `clips_per_run` clips** not loaded yet. The default is 200, about what the visual step can download in a week; `0` means all remaining. The clips are taken in a fixed, shuffled order (sorted by the md5 hash of their link), so each week gets clips from many movies and the same history always gives the same next clips. The weekly batches accumulate in the warehouse. In `full` mode the run also warns when Hugging Face publishes a new CinePile revision. See [rules I1–I4](docs/data_quality_rules.md#i-weekly-increment-pipelineingest_cinepilepy).
-
-The same steps can be run by hand from the Python container, in this order:
+The same steps can also be run by hand from the Python container. The batch id must start with the mode, because that is how dbt picks the rows:
 
 ```bash
 docker compose exec python python -m pipeline.ingest_cinepile --mode sample --batch sample_test
@@ -226,168 +90,97 @@ docker compose exec python python -m pipeline.ingest_usda --mode sample --batch 
 docker compose exec python dbt build --project-dir dbt --profiles-dir dbt --vars '{"mode": "sample"}'
 ```
 
-The batch id must start with `<mode>_`, because dbt selects the bronze rows by that prefix.
+## Configuration
 
-The canonical foods, aliases and exclusion phrases live in `dbt/seeds/`. Changing them changes the text matcher, so register a new version of `subtitle_match` and `description_match` in `dbt/seeds/detection_methods.csv`. A normal `dbt build` rebuilds the facts for all batches with the current method version; historical text facts are not retained in gold, even though the method seed can retain older versions.
+Everything is set in `.env`, which you copy from [`.env.example`](.env.example). It is ignored by Git, and no other file needs to be edited.
 
-Gold represents one mode at a time. Changing mode rebuilds silver and gold for the selected mode; USDA bronze tables are also replaced on each ingestion. Run both ingestions in the desired mode before building, or use separate databases to keep sample and full results side by side. Visual results flow from bronze through dbt so gold rebuilds preserve them.
+| Variable | Default | What it does |
+|---|---|---|
+| `POSTGRES_DB`, `POSTGRES_USER` | `tasty_screen` | Name and user of the warehouse database |
+| `POSTGRES_PASSWORD` | example value | Warehouse password; choose your own |
+| `POSTGRES_PORT` | `5432` | Port of the warehouse on your machine; change it if 5432 is taken |
+| `AIRFLOW_PORT` | `8080` | Port of the Airflow web interface |
+| `AIRFLOW_DB_PASSWORD` | example value | Password of the database Airflow uses for itself |
+| `LOCAL_UID`, `LOCAL_GID` | `1000` | On Linux/WSL, the output of `id -u` and `id -g`, so files written by the containers belong to you |
+| `HF_TOKEN` | empty | Hugging Face token, only needed for `mode = full` |
+| `VISUAL_CONFIDENCE` | `0.40` | Minimum confidence for a detection; restart Airflow after changing it |
 
-#### Integration regression test
+Compose starts four containers: `python` (for running scripts and dbt by hand), `postgres` (the warehouse), `airflow`, and `airflow-postgres` (Airflow's own database). Ports are only open on localhost. Changing a password in `.env` does not change it in a database that already exists.
 
-The integration test uses the offline sample and a **new, empty** database whose name starts with `tasty_ingestion_test_`. It runs ingestions and dbt builds, modifies test data to simulate corrections and empty batches, and verifies a synthetic sample-to-full mode change and the genre report. It refuses to run without the explicit opt-in or if the database already has pipeline schemas. It does not download the full dataset.
+**Dependencies.** Python 3.12.16, Airflow 3.3.2 and dbt-core 1.12. Exact versions are pinned in [`requirements.txt`](requirements.txt). The model's dependencies are in [`inference/requirements.txt`](inference/requirements.txt), and the training ones in [`vision/requirements.txt`](vision/requirements.txt).
 
-```bash
-docker compose exec postgres sh -c 'createdb -U "$POSTGRES_USER" tasty_ingestion_test_run1'
-docker compose exec -e PGDATABASE=tasty_ingestion_test_run1 -e TASTY_TEST_ALLOW_MUTATIONS=1 python python -m unittest discover -s tests -p 'test_warehouse_pipeline.py' -v
-```
-
-The test leaves its data in that database for inspection. To repeat it, create another empty database with the same prefix and update both commands.
-
-### Download videos and extract frames
-
-The development container includes [yt-dlp](https://github.com/yt-dlp/yt-dlp#installation), its JavaScript challenge solver, Deno, FFmpeg, and FFprobe. `yt_clip_link` is source metadata rather than a Python package. To download an individual source video, replace the URL placeholder:
-
-```bash
-docker compose exec python yt-dlp --no-playlist --write-info-json -o 'data/bronze/videos/%(id)s.%(ext)s' 'YOUTUBE_URL'
-```
-
-Preserve the CinePile clip boundaries and original metadata when processing a downloaded video; a parent video URL alone does not identify the clip's start/end timestamps. Batch ingestion, retries, and source-to-clip manifests are still to be implemented. FFmpeg can extract frames from a local clip after creating its output directory:
+### Useful commands
 
 ```bash
-docker compose exec python mkdir -p frames/clip_001
-docker compose exec python ffmpeg -i data/bronze/videos/clip_001.mp4 -vf fps=1 frames/clip_001/frame_%06d.jpg
+docker compose ps                                              # are the containers running?
+docker compose logs -f airflow                                 # follow the Airflow logs
+docker compose exec python python scripts/check_warehouse.py   # row counts of the gold tables
+docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'   # open psql
+docker compose down                                            # stop; the data is kept
+docker compose down --volumes                                  # stop and DELETE all data
 ```
 
-Replace the example input filename with your actual local clip. These commands run only when you invoke them; Docker startup does not download videos.
+To use pgAdmin or another client, connect to `127.0.0.1` on `POSTGRES_PORT` with the user and password from `.env`. From inside a container, the host is `postgres` and the port `5432`.
 
-### dbt
+## Business questions and results
 
-The tracked dbt profile reads the same `PG*` environment variables as Python. The macro `dbt/macros/generate_schema_name.sql` writes the models to plain `silver` and `gold` schemas instead of dbt's default `<target>_<schema>` names. To check the connection or build only one layer:
-
-```bash
-docker compose exec python dbt debug --project-dir dbt --profiles-dir dbt
-docker compose exec python dbt build --project-dir dbt --profiles-dir dbt --select path:models/gold
-```
-
-The `mode` variable (`sample` by default) chooses which bronze batches dbt reads.
-
-### Process local frames into visual silver data
-
-The supplied checkpoint is stored at `vision/models/weights.pt` and is ignored by Git. It was trained with RF-DETR Small at 512 × 512 pixels with stretch resizing. Its eleven classes use IDs 0–10 and are recorded in `vision/configs/food_class_order.json`. The earlier YOLO training configuration is a separate template.
-
-1. Place frames in `data/bronze/images/`. Copy `examples/visual_frames.json` to `data/bronze/visual_frames.json` and list each frame with its project-relative image path, clip link, and timestamp in seconds. No source images are included in the repository.
-2. Build the CPU inference image once. This downloads its dependencies; inference itself runs without network access:
-
-   ```bash
-   docker compose --profile visual build visual-inference
-   ```
-
-3. Run inference and silver processing:
-
-   ```bash
-   docker compose run --rm visual-inference python -m pipeline.visual_silver \
-     --manifest data/bronze/visual_frames.json \
-     --batch visual_001
-   ```
-
-   The default confidence threshold is `0.40`; use `--confidence 0.35` to try the lower end of the requested range. Evaluate the threshold on labeled validation frames.
-
-The command writes unmodified numeric detections and frame metadata to `data/bronze/detections/visual_001.json`, then validates boxes and maps class IDs to the configured food categories in `data/silver/visual_detections/visual_001.json`. Silver groups frames by clip and keeps negative frames, pixel bounding boxes, confidences, image checksums, and model provenance. Broad classes such as `fruit` remain categories; they are not guessed as a specific canonical food. A batch ID cannot overwrite an existing output. If a class is unmapped or a detection fails validation, raw output remains available and silver is not written; correct the mapping or input and use a new batch ID.
-
-The standalone command only writes files. The weekly DAG invokes the same inference code and additionally loads its output into PostgreSQL. dbt groups category detections into presence episodes: multiple boxes in one frame count once, consecutive positive timestamps within three seconds form one episode, and a larger gap starts another. The rule is versioned as `presence3s-v1` in the detection method. This is a sampling heuristic, not object tracking. Visual facts link to `dim_food_category` and have no `food_key`; text facts can also link to a specific USDA food in `dim_food`. Q3 matches text and visual evidence by category.
-
-### Update dependencies
-
-Edit the versions directly in `requirements.txt`, then rebuild:
-
-```bash
-docker compose up -d --build --wait
-```
-
-The Dockerfile runs `pip check` during each image build. Vision dependencies are updated separately using the instructions in `vision/README.md`.
-
-### Query the database
-
-Open an interactive SQL session:
-
-```bash
-docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
-```
-
-For pgAdmin or another host client, connect to `127.0.0.1`, port `5432`, database `tasty_screen`, and user `tasty_screen`, using the password in `.env`. If you change the port, database, or user in `.env`, use those values instead. Containers on the Compose network connect to `postgres:5432`.
-
-The port is bound to localhost. The example credentials are for local development, and `.env` is ignored by Git. If port 5432 is occupied, set `POSTGRES_PORT=5433` in `.env` before starting.
-
-### Status, logs, and stopping
-
-```bash
-docker compose ps
-docker compose logs -f postgres
-docker compose down
-```
-
-The independent vision stack is stopped separately by running `docker compose down` from `vision/`.
-
-`docker compose down` keeps the warehouse `postgres_data` volume, Airflow metadata `airflow_postgres_data`, and Airflow logs/configuration/login state in `airflow_home`. Starting the service again reuses the data. Changing the credentials in `.env` does not update an existing database.
-
-### Resetting the database
-
-The following commands **delete the warehouse data, Airflow metadata/history, and Airflow logs/configuration/login state**. They then start both databases empty; run the `weekly_pipeline` DAG again to refill the warehouse:
-
-```bash
-docker compose down --volumes
-docker compose up -d --build --wait
-```
-
-On WSL 2, if `docker --version` reports that Docker is unavailable, start Docker Desktop and enable **Settings → Resources → WSL Integration** for your distribution. Confirm that both `docker --version` and `docker compose version` work before running the commands above.
-
-## Running the SQL
-
-`sql/03_business_queries.sql` starts with `SET search_path TO gold`, so it reads the star schema built by dbt. After a pipeline run:
+The queries are in `sql/03_business_queries.sql` and read the `gold` schema. After a pipeline run:
 
 ```bash
 docker compose exec postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /sql/03_business_queries.sql'
 ```
 
-For pgAdmin or another client, connect as described in [Query the database](#query-the-database), open **Tools → Query Tool** and run the same file.
+They answer:
 
-`sql/01_ddl_star_schema.sql` and `sql/02_dml_sample_data.sql` are the Project 1 design of the star schema and its fictional example rows. They are kept as reference; the pipeline does not use them.
+1. Which food categories are shown on screen most often?
+2. Which foods are mentioned most often in dialogue?
+3. In which scenes is the same food both mentioned and shown?
+4. Which genres have the most food references per 100 scenes?
+5. Which food categories appear in the most genres?
+6. Which movies have the most food references?
+7. Are drinks shown more often than solid food?
 
-## Business Questions
+Q1, Q3 and Q7 use the `VISUAL` evidence, so they are empty until the detector has run.
 
-The queries examine:
+<!-- TODO: results of the queries on the sample run -->
 
-1. Food categories most often shown on screen
-2. Foods most often mentioned in dialogue
-3. Foods both mentioned and shown in the same scene
-4. Food-reference rates by movie genre
-5. Food categories appearing across the widest range of genres
-6. Movies containing the most food references
-7. Visual appearances of beverages compared with solid food
+`sql/01_ddl_star_schema.sql` and `sql/02_dml_sample_data.sql` are the star schema and the made-up example rows from Project 1. We kept them for reference; the pipeline does not use them.
 
-Q1, Q3 and Q7 need `VISUAL` evidence, so they return no rows until the detector output is loaded.
+## Repository contents
+
+| Path | Contents |
+|---|---|
+| `compose.yaml`, `Dockerfile`, `.env.example`, `requirements.txt` | Docker setup and pinned dependencies |
+| [`airflow/`](airflow/README.md) | Airflow image and the `weekly_pipeline` DAG |
+| `pipeline/` | Python code that loads bronze: one module per source, plus the detector code |
+| `inference/` | Dependencies for running the model on CPU |
+| `dbt/` | Silver and gold models, seeds, tests and YAML documentation |
+| [`sample_data/`](sample_data/README.md) | Small offline sample of CinePile and USDA |
+| `sql/` | Project 1 schema and the business queries |
+| `scripts/` | Helper scripts: rebuild the sample, prepare frames for the sample, check the warehouse |
+| [`tests/`](tests/README.md) | Extra Python tests |
+| `docs/` | Diagrams, [data dictionary](docs/data_dictionary.md), [data quality rules](docs/data_quality_rules.md), [frame dataset](docs/frame_dataset.md) |
+| [`vision/`](vision/README.md) | Detector project: choosing frames, annotation and training |
+| [`getting_started.ipynb`](getting_started.ipynb) | Guided first run on the sample |
+| `examples/` | Example list of frames for the visual step |
 
 ## Project status
 
-- **Done:** the weekly Airflow DAG with text and optional manifest-driven visual evidence, the versioned offline sample, and the analytical SQL queries.
-- **Planned:** automatic frame extraction and manifest creation, the reporting notebook and the Power BI dashboards.
-
-No results on real data are recorded yet. The next step is a full `sample` run of the `weekly_pipeline` DAG, saving its log and the output of the queries as evidence.
+- **Done:** the weekly Airflow DAG with text and visual evidence, the offline sample, the business queries and the getting started notebook.
+- **To do:** download the clips and extract the frames automatically inside the DAG.
 
 ## Data sources
 
-The proposed full platform uses:
+- [CinePile](https://huggingface.co/datasets/tomg-group-umd/cinepile): movies, clips, subtitles and scene descriptions
+- [USDA FoodData Central, SR Legacy](https://fdc.nal.usda.gov/download-datasets): the canonical list of foods
+- Our own annotated frames, used to train the detector
 
-- [CinePile](https://huggingface.co/datasets/tomg-group-umd/cinepile) for movie, clip, subtitle, and scene-description data
-- [USDA FoodData Central — SR Legacy](https://fdc.nal.usda.gov/download-datasets) as the canonical food catalogue
-- A group-created frame-annotation set for the proposed visual food detector
-
-Source datasets and movie frames are not included in this repository.
+The datasets and movie frames are not included in this repository.
 
 ## Team
 
 | Member | Contribution |
 |---|---|
-| Xchel RICO VILLA | 33% |
-| Bao Huy TRAN | 33% |
-| Mohamad CHEHAB | 33% |
+| Xchel RICO VILLA | 40% |
+| Bao Huy TRAN | 40% |
+| Mohamad CHEHAB | 20% |
