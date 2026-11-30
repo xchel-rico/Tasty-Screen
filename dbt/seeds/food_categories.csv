@@ -1,0 +1,12 @@
+food_category,is_beverage
+pizza,false
+burger-sandwich,false
+hot dog,false
+salad-vegetables,false
+fruit,false
+cake-dessert,false
+other food,false
+soup,false
+hot drink,true
+alcoholic drink,true
+soft drink-bottle,true

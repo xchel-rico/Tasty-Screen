@@ -1,7 +1,8 @@
 -- =====================================================================
 -- Food in Movies — star schema (gold layer), PostgreSQL
--- Grain of fact_food_reference: one row per canonical food x scene x
--- evidence type x detection-method version.
+-- Grain of fact_food_reference: one row per food x scene x evidence type x
+-- detection-method version.
+-- dbt builds the real schema in gold; this file is the design reference.
 -- =====================================================================
 
 DROP TABLE IF EXISTS fact_food_reference;
@@ -10,6 +11,7 @@ DROP TABLE IF EXISTS frame;
 DROP TABLE IF EXISTS dim_scene;
 DROP TABLE IF EXISTS dim_movie;
 DROP TABLE IF EXISTS dim_food;
+DROP TABLE IF EXISTS dim_food_category;
 DROP TABLE IF EXISTS dim_detection_method;
 
 -- ---------------------------------------------------------------------
@@ -26,17 +28,29 @@ CREATE TABLE dim_movie (
 );
 
 -- ---------------------------------------------------------------------
+-- dim_food_category — SCD Type 1 (the 11 detector classes)
+-- ---------------------------------------------------------------------
+CREATE TABLE dim_food_category (
+    food_category_key  SERIAL       PRIMARY KEY,
+    food_category      VARCHAR(60)  NOT NULL UNIQUE,      -- e.g. 'alcoholic drink'
+    is_beverage        BOOLEAN      NOT NULL
+);
+
+-- ---------------------------------------------------------------------
 -- dim_food — SCD Type 1 (catalogue corrections overwrite)
 -- ---------------------------------------------------------------------
 CREATE TABLE dim_food (
     food_key             SERIAL        PRIMARY KEY,
-    source_food_id       VARCHAR(20),                     -- fdc_id in SR Legacy; NULL for categories we add
+    food_category_key    INT           NOT NULL REFERENCES dim_food_category (food_category_key),
+    source_food_id       VARCHAR(20),                     -- fdc_id in SR Legacy
     canonical_food_name  VARCHAR(150)  NOT NULL UNIQUE,
-    food_category        VARCHAR(60)   NOT NULL,          -- aligned with detector classes
+    food_category        VARCHAR(60)   NOT NULL,          -- category name, repeated for convenience
     meal_type            VARCHAR(20),                     -- meal, snack, dessert, drink
     is_beverage          BOOLEAN       NOT NULL DEFAULT FALSE,
     energy_kcal_100g     DECIMAL(7,2),
-    protein_g_100g       DECIMAL(6,2)
+    protein_g_100g       DECIMAL(6,2),
+    -- lets the fact table check that a food and its category agree (see below)
+    CONSTRAINT uq_food_category UNIQUE (food_key, food_category_key)
 );
 
 -- ---------------------------------------------------------------------
@@ -85,9 +99,9 @@ CREATE TABLE frame (
 -- ---------------------------------------------------------------------
 CREATE TABLE frame_detection (
     detection_id  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    frame_id      BIGINT NOT NULL,
-    food_key      INT NOT NULL,
-    method_key    INT NOT NULL,
+    frame_id           BIGINT NOT NULL,
+    food_category_key  INT NOT NULL,
+    method_key         INT NOT NULL,
     confidence    DECIMAL(5,4),
     x             DECIMAL(10,4),
     y             DECIMAL(10,4),
@@ -95,8 +109,8 @@ CREATE TABLE frame_detection (
     h             DECIMAL(10,4),
     CONSTRAINT fk_detection_frame
         FOREIGN KEY (frame_id)   REFERENCES frame (frame_id),
-    CONSTRAINT fk_detection_food
-        FOREIGN KEY (food_key)   REFERENCES dim_food (food_key),
+    CONSTRAINT fk_detection_category
+        FOREIGN KEY (food_category_key) REFERENCES dim_food_category (food_category_key),
     CONSTRAINT fk_detection_method
         FOREIGN KEY (method_key) REFERENCES dim_detection_method (method_key)
 );
@@ -108,7 +122,8 @@ CREATE TABLE fact_food_reference (
     food_reference_key  BIGSERIAL    PRIMARY KEY,
     movie_key           INT          NOT NULL REFERENCES dim_movie (movie_key),
     scene_key           INT          NOT NULL REFERENCES dim_scene (scene_key),
-    food_key            INT          NOT NULL REFERENCES dim_food (food_key),
+    food_key            INT,                                -- NULL for VISUAL facts
+    food_category_key   INT          NOT NULL REFERENCES dim_food_category (food_category_key),
     method_key          INT          NOT NULL REFERENCES dim_detection_method (method_key),
     reference_type      VARCHAR(10)  NOT NULL CHECK (reference_type IN ('MENTION', 'DESCRIBED', 'VISUAL')),
     original_label      VARCHAR(100) NOT NULL,             -- raw phrase / class before normalisation
@@ -117,10 +132,17 @@ CREATE TABLE fact_food_reference (
     max_confidence      DECIMAL(4,3) NOT NULL CHECK (max_confidence BETWEEN 0 AND 1),
     first_seen_sec      INT          CHECK (first_seen_sec >= 0),  -- visual only
     batch_id            VARCHAR(40)  NOT NULL,
-    CONSTRAINT uq_fact_grain UNIQUE (food_key, scene_key, reference_type, method_key)
+    CONSTRAINT ck_fact_food_known CHECK (food_key IS NOT NULL OR reference_type = 'VISUAL'),
+    -- the category must be the food's category; skipped when food_key is NULL (MATCH SIMPLE)
+    CONSTRAINT fk_fact_food
+        FOREIGN KEY (food_key, food_category_key) REFERENCES dim_food (food_key, food_category_key),
+    -- NULLS NOT DISTINCT: rows with food_key NULL can still be duplicates
+    CONSTRAINT uq_fact_grain UNIQUE NULLS NOT DISTINCT
+        (food_key, food_category_key, scene_key, reference_type, method_key)
 );
 
-CREATE INDEX ix_fact_movie ON fact_food_reference (movie_key);
-CREATE INDEX ix_fact_scene ON fact_food_reference (scene_key);
-CREATE INDEX ix_fact_food  ON fact_food_reference (food_key);
-CREATE INDEX ix_fact_type  ON fact_food_reference (reference_type);
+CREATE INDEX ix_fact_movie    ON fact_food_reference (movie_key);
+CREATE INDEX ix_fact_scene    ON fact_food_reference (scene_key);
+CREATE INDEX ix_fact_food     ON fact_food_reference (food_key);
+CREATE INDEX ix_fact_category ON fact_food_reference (food_category_key);
+CREATE INDEX ix_fact_type     ON fact_food_reference (reference_type);

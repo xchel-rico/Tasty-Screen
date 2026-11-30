@@ -6,14 +6,15 @@ Star schema of the gold layer (PostgreSQL). DDL: [`sql/01_ddl_star_schema.sql`](
 
 ## fact_food_reference
 
-**Grain:** one row per canonical food × scene × evidence type × detection-method version.
+**Grain:** one row per canonical food or visual category × scene × evidence type × detection-method version.
 
 | Column | Type | Description |
 |---|---|---|
 | `food_reference_key` | BIGINT, PK | Surrogate key |
 | `movie_key` | INT, FK → dim_movie | Movie |
 | `scene_key` | INT, FK → dim_scene | Scene (CinePile clip) |
-| `food_key` | INT, FK → dim_food | Canonical food |
+| `food_key` | INT, FK → dim_food, nullable | Canonical food. NULL for `VISUAL` rows |
+| `food_category_key` | INT, FK → dim_food_category | Food category. Always filled |
 | `method_key` | INT, FK → dim_detection_method | Detection method and version |
 | `reference_type` | VARCHAR(10) | `MENTION` (subtitles), `DESCRIBED` (scene description), `VISUAL` (detector) |
 | `original_label` | VARCHAR(100) | Raw phrase or detector class before normalisation |
@@ -50,14 +51,27 @@ Corrections overwrite the old value; the analysis needs the best-known metadata,
 
 A published clip never changes; new clips are inserted as new rows.
 
+## dim_food_category — SCD Type 1
+
+| Column | Type | Description |
+|---|---|---|
+| `food_category_key` | INT, PK | Surrogate key |
+| `food_category` | VARCHAR(60) | One of the 11 detector classes |
+| `is_beverage` | BOOLEAN | True for the three drink categories |
+
+The list comes from the seed `food_categories.csv`. Text and visual evidence use the same categories, so they can be compared (Q3).
+
+We did not add generic rows such as "alcoholic drink (any)" to `dim_food`. They would have no `fdc_id` and no nutrients, would count as extra foods in Q6, and would mix two levels of detail in the same dimension.
+
 ## dim_food — SCD Type 1
 
 | Column | Type | Description |
 |---|---|---|
 | `food_key` | INT, PK | Surrogate key |
-| `source_food_id` | VARCHAR(20), nullable | `fdc_id` in SR Legacy (NULL for categories we add) |
+| `food_category_key` | INT, FK → dim_food_category | Category of the food |
+| `source_food_id` | VARCHAR(20) | `fdc_id` in SR Legacy |
 | `canonical_food_name` | VARCHAR(150) | Normalised name |
-| `food_category` | VARCHAR(60) | Category aligned with the detector classes |
+| `food_category` | VARCHAR(60) | Category name, repeated here for convenience |
 | `meal_type` | VARCHAR(20), nullable | meal, snack, dessert, drink |
 | `is_beverage` | BOOLEAN | True for drinks |
 | `energy_kcal_100g` | DECIMAL(7,2), nullable | Energy per 100 g (SR Legacy) |
@@ -93,7 +107,7 @@ Retraining the detector or changing the threshold adds a new row. Facts keep the
 |---|---|---|
 | `detection_id` | BIGINT, PK | Surrogate key |
 | `frame_id` | INT, FK → frame | Frame |
-| `food_key` | INT, FK → dim_food | Canonical food |
+| `food_category_key` | INT, FK → dim_food_category | Detected category |
 | `method_key` | INT, FK → dim_detection_method | Detection method and version |
 | `confidence` | DECIMAL(5, 4) | Percentage of confidence of food detection |
 | `x` | DECIMAL(10,4) | x coordinate |

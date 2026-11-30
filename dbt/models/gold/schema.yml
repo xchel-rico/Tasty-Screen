@@ -37,11 +37,28 @@ models:
       - name: n_frames_sampled
         description: Frames processed by the current visual detector; zero when none are available.
 
+  - name: dim_food_category
+    description: The 11 detector classes. SCD Type 1.
+    columns:
+      - name: food_category_key
+        data_tests: [unique, not_null]
+      - name: food_category
+        data_tests: [unique, not_null]
+      - name: is_beverage
+        data_tests: [not_null]
+
   - name: dim_food
-    description: Canonical foods with USDA nutrients and separate category-level visual entries. SCD Type 1.
+    description: Canonical foods with USDA nutrients and their food category. SCD Type 1.
     columns:
       - name: food_key
         data_tests: [unique, not_null]
+      - name: food_category_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_food_category')
+                field: food_category_key
       - name: canonical_food_name
         data_tests: [unique, not_null]
       - name: food_category
@@ -63,7 +80,7 @@ models:
       Rebuilt from all current silver references for the selected mode.
     columns:
       - name: food_reference_key
-        description: md5 of the grain (food, scene, type, method). Its uniqueness enforces the grain.
+        description: md5 of the grain (food or category, scene, type, method). Its uniqueness enforces the grain.
         data_tests: [unique, not_null]
       - name: movie_key
         data_tests:
@@ -80,12 +97,23 @@ models:
                 to: ref('dim_scene')
                 field: scene_key
       - name: food_key
+        description: NULL for VISUAL facts.
         data_tests:
-          - not_null
+          - not_null:
+              config:
+                where: "reference_type <> 'VISUAL'"
           - relationships:
               arguments:
                 to: ref('dim_food')
                 field: food_key
+      - name: food_category_key
+        description: Checked to match the category of food_key by tests/assert_fact_category_matches_food.sql.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_food_category')
+                field: food_category_key
       - name: method_key
         data_tests:
           - not_null

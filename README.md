@@ -109,14 +109,15 @@ Local visual inference produces file-based detections and loads them into the wa
 
 ![Star schema](docs/star_schema.png)
 
-The star schema uses `fact_food_reference` as its central table and contains four dimensions:
+The star schema uses `fact_food_reference` as its central table and contains five dimensions:
 
 - `dim_movie`
 - `dim_scene`
 - `dim_food`
+- `dim_food_category`
 - `dim_detection_method`
 
-**Grain of `fact_food_reference`:** Each fact row represents one canonical food in one scene, for one evidence type and one detection-method version. The supported evidence types are:
+**Grain of `fact_food_reference`:** Each fact row represents one food in one scene, for one evidence type and one detection-method version. Text evidence knows the exact food (`food_key`); the detector only knows the category, so visual rows have `food_key` NULL. Every row has a `food_category_key`. The supported evidence types are:
 
 - `MENTION` — found in subtitles
 - `DESCRIBED` — found in the scene description
@@ -291,7 +292,7 @@ The supplied checkpoint is stored at `vision/models/weights.pt` and is ignored b
 
 The command writes unmodified numeric detections and frame metadata to `data/bronze/detections/visual_001.json`, then validates boxes and maps class IDs to the configured food categories in `data/silver/visual_detections/visual_001.json`. Silver groups frames by clip and keeps negative frames, pixel bounding boxes, confidences, image checksums, and model provenance. Broad classes such as `fruit` remain categories; they are not guessed as a specific canonical food. A batch ID cannot overwrite an existing output. If a class is unmapped or a detection fails validation, raw output remains available and silver is not written; correct the mapping or input and use a new batch ID.
 
-The standalone command only writes files. The weekly DAG invokes the same inference code and additionally loads its output into PostgreSQL. dbt groups category detections into presence episodes: multiple boxes in one frame count once, consecutive positive timestamps within three seconds form one episode, and a larger gap starts another. The rule is versioned as `presence3s-v1` in the detection method. This is a sampling heuristic, not object tracking. Category-level entries in `dim_food` are named `Visual category: <category>` so a broad prediction is never treated as a specific food. Q3 matches text and visual evidence by category.
+The standalone command only writes files. The weekly DAG invokes the same inference code and additionally loads its output into PostgreSQL. dbt groups category detections into presence episodes: multiple boxes in one frame count once, consecutive positive timestamps within three seconds form one episode, and a larger gap starts another. The rule is versioned as `presence3s-v1` in the detection method. This is a sampling heuristic, not object tracking. Visual facts link to `dim_food_category` and have no `food_key`; text facts can also link to a specific USDA food in `dim_food`. Q3 matches text and visual evidence by category.
 
 ### Update dependencies
 

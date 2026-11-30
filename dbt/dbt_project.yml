@@ -19,6 +19,9 @@ seeds:
       +column_types:
         fdc_id: varchar(20)
         is_beverage: boolean
+    food_categories:
+      +column_types:
+        is_beverage: boolean
     detection_methods:
       +column_types:
         confidence_threshold: numeric(4,3)

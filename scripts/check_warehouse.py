@@ -11,6 +11,7 @@ def main():
         "dim_movie",
         "dim_scene",
         "dim_food",
+        "dim_food_category",
         "dim_detection_method",
         "fact_food_reference",
     )
