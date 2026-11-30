@@ -57,7 +57,7 @@ Food and control clips are sampled with seed 42 from the clips sorted by link, s
 
 **USDA SR Legacy:** `food.csv` and `food_nutrient.csv` keep only the 46 foods of `dbt/seeds/food_dictionary.csv`. `nutrient.csv` and `food_category.csv` are complete.
 
-**Visual step:** the clips are chosen from the text only, not from frames already downloaded. The visual sample (A6) will download their frames once; a clip whose video is no longer on YouTube becomes a rejected clip.
+**Visual step:** the clips are chosen from the text only. The local sample can be prepared once by downloading their frames with the vision download script and then running `scripts/prepare_sample_visual_manifest.py` for each desired batch. This is a manual preparation step; Airflow reads the resulting manifests and does not invoke the download scripts. A clip whose video is unavailable has no frames and is reported separately.
 
 ## Licences
 

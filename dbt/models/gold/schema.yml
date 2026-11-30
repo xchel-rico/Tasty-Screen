@@ -35,10 +35,10 @@ models:
       - name: scene_description
         description: "W5: cleaned visual descriptions."
       - name: n_frames_sampled
-        description: Frames processed by the detector; NULL until the visual path runs.
+        description: Frames processed by the current visual detector; zero when none are available.
 
   - name: dim_food
-    description: Canonical foods, aligned with the detector classes, with USDA nutrients. SCD Type 1.
+    description: Canonical foods with USDA nutrients and separate category-level visual entries. SCD Type 1.
     columns:
       - name: food_key
         data_tests: [unique, not_null]
@@ -59,7 +59,7 @@ models:
 
   - name: fact_food_reference
     description: >
-      Grain: one canonical food x scene x evidence type x method version.
+      Grain: one canonical food or visual category x scene x evidence type x method version.
       Rebuilt from all current silver references for the selected mode.
     columns:
       - name: food_reference_key

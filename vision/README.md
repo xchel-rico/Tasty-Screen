@@ -9,6 +9,8 @@ There are two detector versions:
 | v0 | YOLO11n pre-trained on COCO, no fine-tuning | 14 COCO food, drink and tableware classes | Locally, on the laptop GPU |
 | v1 | RF-DETR medium, fine-tuned on our annotated frames | 11 project classes | Roboflow |
 
+The supplied local checkpoint was identified as RF-DETR Small, so it is documented separately from the RF-DETR Medium Roboflow run below. Its results have not been evaluated here.
+
 ## Contents
 
 ```text
@@ -91,6 +93,8 @@ None of the business questions needs to tell alcohol from soft drinks: Q7 only u
 
 ## Handoff to the data engineering pipeline
 
-Still to do. The proposed raw detection record has `clip_link`, `frame_time_sec`, `original_label`, `confidence`, `bbox_xyxy` (pixels, with the image size), `model_name`, `model_version` and `batch_id`. The raw output is kept so the cleaning can be repeated.
+The local visual entry point described in the [main README](../README.md#process-local-frames-into-visual-silver-data) reads the checkpoint at `vision/models/weights.pt` and bronze frames. It writes the raw numeric detections to bronze, then validates and maps them to food categories in file-based silver. Results retain clip, timestamp, confidence, pixel bounding boxes, image dimensions, checkpoint hash, processing settings, and batch ID. Frames with no detections remain present.
 
-The pipeline then maps the detector classes to food categories, registers each model and its threshold in `dim_detection_method`, merges repeated detections into appearances per scene and loads the `VISUAL` facts into `fact_food_reference`. A detection in one frame is not an appearance by itself: the merging rule has to be defined and versioned. The detector only gives a category, so the queries that compare `MENTION` and `VISUAL` facts (Q3) match them by `food_category`.
+The weekly DAG runs inference when a batch manifest is available. dbt registers the model and threshold, groups detections using the three-second category-presence rule described in the main README, and loads category-level `VISUAL` facts. These episodes approximate presence; they do not track individual objects. Automatic frame extraction and manifest creation remain to be implemented.
+
+The detector gives a category, so queries that compare `MENTION` and `VISUAL` facts (Q3) must match them by `food_category`. Pipeline ingestion and warehouse loading belong in the main project.

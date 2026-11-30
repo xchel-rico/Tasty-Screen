@@ -2,7 +2,7 @@
 
 Tasty Screen is a data-modeling project for analyzing food references in movies. It brings together food mentioned in subtitles, described in scenes, and detected in video frames within a PostgreSQL star schema.
 
-This repository holds the data pipeline and the analytical model. The food detector (annotation, training and evaluation) is a separate project in [`vision/`](vision/README.md). What is done and what is still planned is listed in [Project status](#project-status).
+This repository holds the data pipeline and the analytical model, with local visual inference. The food detector's annotation, training and evaluation are described in [`vision/`](vision/README.md). What is done and what is still planned is listed in [Project status](#project-status).
 
 ## Repository contents
 
@@ -97,13 +97,13 @@ The architecture has three paths: CinePile text produces `MENTION` and `DESCRIBE
 
 In the proposed platform, a weekly **Airflow** DAG runs every step in order, services run in **Docker Compose**, and the detector is fine-tuned on a **Google Colab** GPU. The root Compose configuration provides the warehouse database, Python development tools, and local Airflow with its own metadata database. Model training runs independently using `vision/compose.yaml`.
 
-In the current implementation the three layers are PostgreSQL schemas in the same warehouse database: `bronze` (loaded by Python), `silver` and `gold` (built by dbt).
+In the current implementation the three layers are PostgreSQL schemas: `bronze` (loaded by Python), `silver` and `gold` (built by dbt). Visual frame files and detection JSON also remain on local disk.
 
 ## Data engineering scope
 
 The pipeline ingests CinePile and USDA data, keeps the raw source records in `bronze`, cleans and validates them in `silver`, extracts food references from text, and aggregates them to the scene/food/evidence/method grain in the `gold` star schema. Rows that fail a rule are kept with a reason instead of being dropped.
 
-Loading the versioned detections supplied by the vision workspace is not implemented yet. The [vision handoff](vision/README.md#handoff-to-the-data-engineering-pipeline) describes the proposed detection records and the pipeline's responsibility for turning frame detections into scene-level facts.
+Local visual inference produces file-based detections and loads them into the warehouse when a batch manifest is supplied. The [vision handoff](vision/README.md#handoff-to-the-data-engineering-pipeline) describes how frame detections become scene-level facts.
 
 ## Data model
 
@@ -187,21 +187,20 @@ docker compose exec python python scripts/check_warehouse.py
 
 The `gold` tables exist only after the first pipeline run. Inside Docker, use the service name `postgres` and port `5432`; the host port setting in `.env` is for clients outside Docker.
 
-The [vision project](vision/README.md) has its own Compose stack, dependencies, and setup. Root startup includes the data engineering and Airflow services; it does not build, start, or configure vision services.
+The [vision project](vision/README.md) has its own Compose stack for annotation and training. The root Airflow image includes a separate CPU inference environment.
 
 ### Weekly pipeline
 
 The `weekly_pipeline` DAG (`airflow/dags/weekly_pipeline.py`) takes CinePile and USDA SR Legacy through the three layers:
 
 ```text
-ingest_cinepile ─┐
-                 ├─► dbt_silver ─► dbt_gold
-ingest_usda ─────┘
+ingest_cinepile ─► ingest_visual ─┐
+ingest_usda ─────────────────────┴─► dbt_silver ─► dbt_gold
 ```
 
-- **Bronze (Python):** `pipeline.ingest_cinepile` and `pipeline.ingest_usda` load the source rows unchanged into the Postgres schema `bronze` (`cinepile_rows`, `usda_*`). `bronze.ingestion_log` records the origin, row count and sha256 of each file. `pipeline/bronze.sql` creates the schema with `CREATE … IF NOT EXISTS` and never drops anything.
-- **Silver (dbt):** `dbt_silver` loads the seeds (food dictionary, aliases, exclusions, detection methods) and builds `silver.stg_cinepile_clips`, `stg_foods` and `stg_text_refs`. Clips that fail a rule keep a `reject_reason` and are listed in `silver.rejected_clips`.
-- **Gold (dbt):** `dbt_gold` builds the dimensions, `gold.fact_food_reference` and the serving view `gold.current_food_references`. Each build replaces the fact table with all current text references for the selected mode. This updates corrected batches and removes references that no longer exist, including when a batch becomes empty. Rebuilding the whole table trades speed for correctness at the current scale.
+- **Bronze (Python):** `pipeline.ingest_cinepile` and `pipeline.ingest_usda` load source rows; `pipeline.ingest_visual` processes a batch manifest if present and stores model output in `bronze.visual_batches`. `bronze.ingestion_log` records source files. `pipeline/bronze.sql` creates the schema with `CREATE … IF NOT EXISTS` and never drops anything.
+- **Silver (dbt):** `dbt_silver` loads the seeds and builds the cleaned clip, food, text, and visual models. Clips that fail a rule keep a `reject_reason` and are listed in `silver.rejected_clips`.
+- **Gold (dbt):** `dbt_gold` builds the dimensions, `gold.fact_food_reference` and the serving view `gold.current_food_references`. Each build replaces the fact table with text and visual references for the selected mode.
 
 Each dbt task runs `dbt build`, so the models and their tests (`unique`, `not_null`, `relationships`, `accepted_values` and the custom tests in `dbt/tests/`) run together; a failing test stops the DAG. Every cleaning and validation rule is listed in [docs/data_quality_rules.md](docs/data_quality_rules.md).
 
@@ -210,7 +209,9 @@ The DAG has a `mode` parameter:
 - **`sample`** (default) reads the versioned offline sample in [`sample_data/`](sample_data/README.md): 54 clips and 46 foods, with no network access.
 - **`full`** downloads CinePile from Hugging Face at a pinned revision and the official SR Legacy zip, and checks the zip's sha256. CinePile is gated, so set `HF_TOKEN` in `.env` first.
 
-The batch id is `<mode>_<logical date>`, for example `sample_2026-11-24`.
+The batch id is `<mode>_<logical date>`, for example `sample_2026-11-24`. For visual processing, supply `data/bronze/frame_manifests/<batch_id>.json` before the run, using [the example manifest](examples/visual_frames.json). Each clip link must already be in the selected mode's CinePile bronze data. If the manifest is absent, the visual task skips inference and the text pipeline continues. A present but invalid manifest, missing checkpoint, or failed inference fails the task. Frame extraction and manifest generation are not automatic.
+
+The Airflow image uses CPU inference and defaults to confidence `0.40`; set `VISUAL_CONFIDENCE=0.35` in `.env` and recreate Airflow to change it. A repeated batch replaces its database output after successful processing; its individual JSON files remain on disk. For each clip and model version, dbt uses the latest processed batch, so each manifest should include the complete set of frames to use for that clip.
 
 CinePile is almost static, so each weekly run ingests only the **next `clips_per_run` clips** not loaded yet. The default is 200, about what the visual step can download in a week; `0` means all remaining. The clips are taken in a fixed, shuffled order (sorted by the md5 hash of their link), so each week gets clips from many movies and the same history always gives the same next clips. The weekly batches accumulate in the warehouse. In `full` mode the run also warns when Hugging Face publishes a new CinePile revision. See [rules I1–I4](docs/data_quality_rules.md#i-weekly-increment-pipelineingest_cinepilepy).
 
@@ -226,7 +227,7 @@ The batch id must start with `<mode>_`, because dbt selects the bronze rows by t
 
 The canonical foods, aliases and exclusion phrases live in `dbt/seeds/`. Changing them changes the text matcher, so register a new version of `subtitle_match` and `description_match` in `dbt/seeds/detection_methods.csv`. A normal `dbt build` rebuilds the facts for all batches with the current method version; historical text facts are not retained in gold, even though the method seed can retain older versions.
 
-Gold represents one mode at a time. Changing mode rebuilds silver and gold for the selected mode; USDA bronze tables are also replaced on each ingestion. Run both ingestions in the desired mode before building, or use separate databases to keep sample and full results side by side. Do not insert detector facts directly into the dbt-managed gold table: the future visual pipeline must provide its results as a source for the gold model so a rebuild preserves them.
+Gold represents one mode at a time. Changing mode rebuilds silver and gold for the selected mode; USDA bronze tables are also replaced on each ingestion. Run both ingestions in the desired mode before building, or use separate databases to keep sample and full results side by side. Visual results flow from bronze through dbt so gold rebuilds preserve them.
 
 #### Integration regression test
 
@@ -266,6 +267,31 @@ docker compose exec python dbt build --project-dir dbt --profiles-dir dbt --sele
 ```
 
 The `mode` variable (`sample` by default) chooses which bronze batches dbt reads.
+
+### Process local frames into visual silver data
+
+The supplied checkpoint is stored at `vision/models/weights.pt` and is ignored by Git. It was trained with RF-DETR Small at 512 × 512 pixels with stretch resizing. Its eleven classes use IDs 0–10 and are recorded in `vision/configs/food_class_order.json`. The earlier YOLO training configuration is a separate template.
+
+1. Place frames in `data/bronze/images/`. Copy `examples/visual_frames.json` to `data/bronze/visual_frames.json` and list each frame with its project-relative image path, clip link, and timestamp in seconds. No source images are included in the repository.
+2. Build the CPU inference image once. This downloads its dependencies; inference itself runs without network access:
+
+   ```bash
+   docker compose --profile visual build visual-inference
+   ```
+
+3. Run inference and silver processing:
+
+   ```bash
+   docker compose run --rm visual-inference python -m pipeline.visual_silver \
+     --manifest data/bronze/visual_frames.json \
+     --batch visual_001
+   ```
+
+   The default confidence threshold is `0.40`; use `--confidence 0.35` to try the lower end of the requested range. Evaluate the threshold on labeled validation frames.
+
+The command writes unmodified numeric detections and frame metadata to `data/bronze/detections/visual_001.json`, then validates boxes and maps class IDs to the configured food categories in `data/silver/visual_detections/visual_001.json`. Silver groups frames by clip and keeps negative frames, pixel bounding boxes, confidences, image checksums, and model provenance. Broad classes such as `fruit` remain categories; they are not guessed as a specific canonical food. A batch ID cannot overwrite an existing output. If a class is unmapped or a detection fails validation, raw output remains available and silver is not written; correct the mapping or input and use a new batch ID.
+
+The standalone command only writes files. The weekly DAG invokes the same inference code and additionally loads its output into PostgreSQL. dbt groups category detections into presence episodes: multiple boxes in one frame count once, consecutive positive timestamps within three seconds form one episode, and a larger gap starts another. The rule is versioned as `presence3s-v1` in the detection method. This is a sampling heuristic, not object tracking. Category-level entries in `dim_food` are named `Visual category: <category>` so a broad prediction is never treated as a specific food. Q3 matches text and visual evidence by category.
 
 ### Update dependencies
 
@@ -340,8 +366,8 @@ Q1, Q3 and Q7 need `VISUAL` evidence, so they return no rows until the detector 
 
 ## Project status
 
-- **Done:** the weekly Airflow DAG with text evidence (`MENTION`, `DESCRIBED`) from CinePile and the USDA catalogue, end to end; the versioned offline sample; the analytical SQL queries.
-- **Planned:** `VISUAL` evidence from the detector, the reporting notebook and the Power BI dashboards.
+- **Done:** the weekly Airflow DAG with text and optional manifest-driven visual evidence, the versioned offline sample, and the analytical SQL queries.
+- **Planned:** automatic frame extraction and manifest creation, the reporting notebook and the Power BI dashboards.
 
 No results on real data are recorded yet. The next step is a full `sample` run of the `weekly_pipeline` DAG, saving its log and the output of the queries as evidence.
 

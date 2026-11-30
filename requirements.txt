@@ -7,7 +7,7 @@ python-dotenv==1.2.4
 spacy==3.8.18
 
 # Download source videos, including YouTube JavaScript challenge support.
-yt-dlp[default]==2026.10.26
+yt-dlp[default]==2026.11.23
 
 # PostgreSQL transformations and data tests.
 dbt-core==1.12.6

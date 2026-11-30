@@ -4,6 +4,15 @@
 SELECT pg_advisory_xact_lock(7101);  -- two parallel tasks must not create a table at once
 CREATE SCHEMA IF NOT EXISTS bronze;
 
+-- Each processed manifest is replaced atomically on retry. The full frame-level
+-- output (including empty frames and provenance) is retained for reprocessing.
+CREATE TABLE IF NOT EXISTS bronze.visual_batches (
+    batch_id VARCHAR(40) PRIMARY KEY,
+    raw_output JSONB NOT NULL,
+    silver_output JSONB NOT NULL,
+    processed_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 -- One row per CinePile question (the source grain: ~32 rows per clip).
 -- Loaded incrementally: each batch adds the rows of the clips it selected.
 CREATE TABLE IF NOT EXISTS bronze.cinepile_rows (

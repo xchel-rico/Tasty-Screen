@@ -1,0 +1,46 @@
+[
+  {
+    "original_label": "hot drink",
+    "food_category": "hot drink"
+  },
+  {
+    "original_label": "soft drink-bottle",
+    "food_category": "soft drink-bottle"
+  },
+  {
+    "original_label": "alcoholic drink",
+    "food_category": "alcoholic drink"
+  },
+  {
+    "original_label": "cake-dessert",
+    "food_category": "cake-dessert"
+  },
+  {
+    "original_label": "fruit",
+    "food_category": "fruit"
+  },
+  {
+    "original_label": "other food",
+    "food_category": "other food"
+  },
+  {
+    "original_label": "pizza",
+    "food_category": "pizza"
+  },
+  {
+    "original_label": "burger-sandwich",
+    "food_category": "burger-sandwich"
+  },
+  {
+    "original_label": "salad-vegetables",
+    "food_category": "salad-vegetables"
+  },
+  {
+    "original_label": "hot dog",
+    "food_category": "hot dog"
+  },
+  {
+    "original_label": "soup",
+    "food_category": "soup"
+  }
+]

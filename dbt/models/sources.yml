@@ -21,3 +21,5 @@ sources:
         description: SR Legacy nutrient.csv (nutrient ids, names and units), all columns as text.
       - name: ingestion_log
         description: One row per file and batch with origin, rows loaded and sha256.
+      - name: visual_batches
+        description: Versioned raw and validated visual frame output by batch.

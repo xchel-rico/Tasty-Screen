@@ -23,6 +23,7 @@ services:
       PGUSER: ${POSTGRES_USER:-tasty_screen}
       PGPASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env and set POSTGRES_PASSWORD}
       HF_TOKEN: ${HF_TOKEN:-}  # only needed by the weekly_pipeline DAG in mode=full
+      VISUAL_CONFIDENCE: ${VISUAL_CONFIDENCE:-0.40}
     volumes:
       - airflow_home:/opt/airflow
       - ./airflow/dags:/opt/airflow/dags:ro
@@ -75,6 +76,17 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+
+  visual-inference:
+    profiles: ["visual"]
+    build:
+      context: .
+      dockerfile: inference/Dockerfile
+    working_dir: /workspace
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    network_mode: none
+    volumes:
+      - .:/workspace
 
   postgres:
     image: postgres:17-alpine

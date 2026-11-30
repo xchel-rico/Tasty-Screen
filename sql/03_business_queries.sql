@@ -24,15 +24,15 @@ GROUP BY f.canonical_food_name
 ORDER BY mentions DESC
 LIMIT 20;
 
--- Q3. In which scenes is the same food both mentioned and shown?
-SELECT m.movie_title, s.clip_title, f.canonical_food_name
+-- Q3. In which scenes is a food category both mentioned and shown?
+SELECT m.movie_title, s.clip_title, f.food_category
 FROM fact_food_reference r
 JOIN dim_movie m            ON m.movie_key  = r.movie_key
 JOIN dim_scene s            ON s.scene_key  = r.scene_key
 JOIN dim_food  f            ON f.food_key   = r.food_key
 JOIN dim_detection_method d ON d.method_key = r.method_key
 WHERE r.reference_type IN ('MENTION', 'VISUAL') AND d.is_current
-GROUP BY m.movie_title, s.clip_title, f.canonical_food_name
+GROUP BY m.movie_title, s.clip_title, f.food_category
 HAVING COUNT(DISTINCT r.reference_type) = 2;
 
 -- Q4. Which genres have the highest food reference rate per 100 scenes?

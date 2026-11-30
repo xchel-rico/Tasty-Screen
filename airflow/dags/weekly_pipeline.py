@@ -75,9 +75,11 @@ def dbt_step(task_id, selection):
 )
 def weekly_pipeline():
     bronze = [ingest_step("ingest_cinepile"), ingest_step("ingest_usda")]
+    visual = ingest_step("ingest_visual")
     silver = dbt_step("dbt_silver", ["resource_type:seed", "path:models/silver"])
     gold = dbt_step("dbt_gold", ["path:models/gold"])
-    bronze >> silver >> gold
+    bronze[0] >> visual
+    [bronze[1], visual] >> silver >> gold
 
 
 weekly_pipeline()

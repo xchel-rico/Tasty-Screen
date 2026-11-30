@@ -1,6 +1,13 @@
 version: 2
 
 models:
+  - name: stg_visual_frames
+    description: Validated visual frame output, including frames with no detections.
+  - name: stg_visual_refs
+    description: Category-presence episodes per clip and detector version using the presence3s-v1 rule.
+    columns:
+      - name: occurrence_count
+        data_tests: [not_null]
   - name: stg_cinepile_clips
     description: >
       One row per CinePile clip (C1), cleaned. Clips that break a rule keep a
