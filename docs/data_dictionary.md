@@ -95,22 +95,34 @@ Catalogue corrections overwrite; SR Legacy is a frozen release, so changes only 
 Retraining the detector or changing the threshold adds a new row. Facts keep the version that produced them, so results are reproducible and versions can be compared.
 
 ## frame — Type 1
+
+dbt builds this table from validated frames for accepted scenes, including frames
+without detections. Its keys are deterministic text hashes; the standalone DDL
+uses integer identity keys instead. Frame files remain on the filesystem.
+
 | Column | Type | Description |
 |---|---|---|
-| `frame_id` | BIGINT, PK | Surrogate key |
-| `scene_key` | INT, FK → dim_scene | Scene (CinePile clip) |
-| `timestamp_sec` | DECIMAL(10,3) | second where the frame appears in the clip |
-| `image_path` | VARCHAR(500) | Path where the frame is stocked if local implementation |
+| `frame_id` | TEXT, PK | Hash of scene, path, timestamp and image checksum |
+| `scene_key` | TEXT, FK → dim_scene | Scene (CinePile clip) |
+| `timestamp_sec` | NUMERIC | Second where the frame appears in the clip |
+| `image_path` | TEXT | Local image path |
+| `image_sha256` | TEXT | Checksum of image contents |
 
 ## frame_detection — Type 1
+
+One row per detected bounding box and detector version. `x` and `y` are the
+upper-left corner in pixels; `w` and `h` are its width and height in pixels.
+Join to visual facts through the frame's scene, category and method keys.
+
 | Column | Type | Description |
 |---|---|---|
-| `detection_id` | BIGINT, PK | Surrogate key |
-| `frame_id` | INT, FK → frame | Frame |
-| `food_category_key` | INT, FK → dim_food_category | Detected category |
-| `method_key` | INT, FK → dim_detection_method | Detection method and version |
-| `confidence` | DECIMAL(5, 4) | Percentage of confidence of food detection |
-| `x` | DECIMAL(10,4) | x coordinate |
-| `y` | DECIMAL(10,4) | y coordinate |
-| `w` | DECIMAL(10,4) | width |
-| `h` | DECIMAL(10,4) | height |
+| `detection_id` | TEXT, PK | Hash of frame, method and detection position |
+| `frame_id` | TEXT, FK → frame | Frame |
+| `food_category_key` | TEXT, FK → dim_food_category | Detected category |
+| `method_key` | TEXT, FK → dim_detection_method | Detection method and version |
+| `confidence` | NUMERIC | Detector confidence from 0 to 1 |
+| `x` | NUMERIC | Upper-left x coordinate |
+| `y` | NUMERIC | Upper-left y coordinate |
+| `w` | NUMERIC | Bounding box width |
+| `h` | NUMERIC | Bounding box height |
+| `batch_id` | TEXT | Visual processing batch |

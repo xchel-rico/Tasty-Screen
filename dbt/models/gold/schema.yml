@@ -74,6 +74,54 @@ models:
       - name: confidence_threshold
         data_tests: [not_null]
 
+  - name: frame
+    description: Sampled frames from valid scenes, including frames without detections.
+    columns:
+      - name: frame_id
+        data_tests: [unique, not_null]
+      - name: scene_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_scene')
+                field: scene_key
+      - name: timestamp_sec
+        data_tests: [not_null]
+      - name: image_path
+        data_tests: [not_null]
+      - name: image_sha256
+        data_tests: [not_null]
+
+  - name: frame_detection
+    description: Individual category detections and pixel bounding boxes for each frame and detector version.
+    columns:
+      - name: detection_id
+        data_tests: [unique, not_null]
+      - name: frame_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('frame')
+                field: frame_id
+      - name: food_category_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_food_category')
+                field: food_category_key
+      - name: method_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_detection_method')
+                field: method_key
+      - name: confidence
+        data_tests: [not_null]
+
   - name: fact_food_reference
     description: >
       Grain: one canonical food or visual category x scene x evidence type x method version.
