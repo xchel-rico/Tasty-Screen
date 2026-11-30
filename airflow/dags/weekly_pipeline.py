@@ -61,7 +61,7 @@ def dbt_step(task_id, selection):
 
 @dag(
     dag_id="weekly_pipeline",
-    schedule="None", # run manually or via Airflow API, or use a cron schedule like "0 0 * * 0" for weekly
+    schedule=None, # run manually or via Airflow API, or use a cron schedule like "0 0 * * 0" for weekly
     start_date=datetime(2026, 11, 1, tzinfo=timezone.utc),
     catchup=False,
     max_active_runs=1,
