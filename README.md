@@ -127,6 +127,8 @@ Repeated references at the same grain are stored in `occurrence_count`. Detectio
 
 ## Requirements
 
+New to the project? Follow the [getting started notebook](getting_started.ipynb) to set up the local stack and run your first Airflow DAG.
+
 - Docker Engine or Docker Desktop with Docker Compose v2 for the container setup below. Python, PostgreSQL, and Python libraries are installed inside containers; no host installations are required.
 - Alternatively, PostgreSQL and the `psql` command-line client for the manual setup.
 
