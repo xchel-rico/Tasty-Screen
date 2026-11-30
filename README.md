@@ -142,7 +142,28 @@ They answer:
 
 Q1, Q3 and Q7 use the `VISUAL` evidence, so they are empty until the detector has run.
 
-<!-- TODO: results of the queries on the sample run -->
+### Results on the sample run
+
+These are the results of `sql/03_business_queries.sql` after a run with `mode = sample`, including the visual step on the sample frames.
+
+**Q1 (top):** the food categories with the most appearances on screen. Pizza, soup and bottled soft drinks are the most visible (the model recognized a lot of more pizza that there's on screen)
+**Q2 (bottom):** the canonical foods most mentioned in the subtitles. Cake, pie and soup come first.
+
+![Q1 and Q2 results](docs/queries1.jpeg)
+
+**Q3 (top):** the clips where the same category is both mentioned in the text and detected in the frames, with the foods that were mentioned (for example "Beer" and an alcoholic drink on screen in *Jackass Presents: Bad Grandpa*).
+**Q4 (bottom):** food references per 100 scenes for each genre. Biography and Animation have the highest rate, but the sample only has a few scenes per genre.
+
+![Q3 and Q4 results](docs/queries2.jpeg)
+
+**Q5 (top):** in how many genres each food category appears. Pizza is the most widespread (8 genres).
+**Q6 (bottom):** the movies with the most food references, with the number of distinct foods, categories and scenes with food. *Julie & Julia* is first with 56 references.
+
+![Q5 and Q6 results](docs/queries3.jpeg)
+
+**Q7:** appearances on screen of solid food against beverages. Solid food appears about six times more often (327 against 55).
+
+![Q7 results](docs/queries4.jpeg)
 
 `sql/01_ddl_star_schema.sql` and `sql/02_dml_sample_data.sql` are the star schema and the made-up example rows from Project 1. We kept them for reference; the pipeline does not use them.
 
