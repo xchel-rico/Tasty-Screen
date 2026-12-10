@@ -34,6 +34,10 @@ npm run dev
 
 Your application will be available at `http://localhost:5173`.
 
+The Roboflow image gallery reads from the annotations API server-side. Set
+`ROBOFLOW_IMAGES_API_URL` to the API origin and `ROBOFLOW_IMAGES_API_KEY` to the
+API access key in the web app's environment before starting it.
+
 ## Building for Production
 
 Create a production build:

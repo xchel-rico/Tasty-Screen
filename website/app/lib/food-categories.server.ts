@@ -10,10 +10,19 @@ import {
 
 const IMAGE_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".webp", ".gif"]);
 const SLUG_PATTERN = /^[a-z0-9_]+$/i;
-
-function imagesDirectory() {
-  return path.join(process.cwd(), "public", "food_images");
-}
+const CATEGORY_FILES = [
+  "alcoholic.jpeg",
+  "burger.jpeg",
+  "cake.jpg",
+  "fruit.jpeg",
+  "hot_dog.jpeg",
+  "hot_drink.jpg",
+  "other_food.jpg",
+  "pizza.jpeg",
+  "salad.jpeg",
+  "soft_drink.jpeg",
+  "soup.jpg",
+];
 
 function detectionsDirectory(slug: string) {
   return path.join(process.cwd(), "public", "food_detections", slug);
@@ -76,19 +85,14 @@ function parseDetections(payload: unknown): Detection[] {
 }
 
 export async function listFoodCategories(): Promise<FoodCategory[]> {
-  const files = await readdir(imagesDirectory());
-
-  return files
-    .filter(isImageFile)
-    .map((filename) => {
-      const slug = filename.replace(/\.[^.]+$/, "");
-      return {
-        slug,
-        name: foodNameFromFile(filename),
-        image: `/food_images/${encodeURIComponent(filename)}`,
-      };
-    })
-    .sort((a, b) => a.name.localeCompare(b.name));
+  return CATEGORY_FILES.map((filename) => {
+    const slug = filename.replace(/\.[^.]+$/, "");
+    return {
+      slug,
+      name: foodNameFromFile(filename),
+      image: `/food_images/${encodeURIComponent(filename)}`,
+    };
+  }).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export async function listDetectedFrames(slug: string): Promise<DetectedFrame[]> {

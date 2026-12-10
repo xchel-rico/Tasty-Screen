@@ -2,11 +2,13 @@ import { data, isRouteErrorResponse, Link } from "react-router";
 
 import type { Route } from "./+types/categories.$slug";
 import { AnnotatedFrame } from "~/components/annotated-frame";
+import { RoboflowImages } from "~/components/roboflow-images";
 import { foodNameFromFile } from "~/lib/food-categories";
 import {
   listDetectedFrames,
   listFoodCategories,
 } from "~/lib/food-categories.server";
+import { listRoboflowImages } from "~/lib/food-images.server";
 
 export function meta({ loaderData }: Route.MetaArgs) {
   const name = loaderData?.category.name ?? "Food category";
@@ -26,14 +28,20 @@ export async function loader({ params }: Route.LoaderArgs) {
     throw data("Category not found", { status: 404 });
   }
 
+  const [frames, roboflowPage] = await Promise.all([
+    listDetectedFrames(category.slug),
+    listRoboflowImages(category.slug),
+  ]);
+
   return {
     category,
-    frames: await listDetectedFrames(category.slug),
+    frames,
+    roboflowImages: roboflowPage?.results ?? [],
   };
 }
 
 export default function CategoryPage({ loaderData }: Route.ComponentProps) {
-  const { category, frames } = loaderData;
+  const { category, frames, roboflowImages } = loaderData;
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8">
@@ -51,6 +59,14 @@ export default function CategoryPage({ loaderData }: Route.ComponentProps) {
         Annotated frames where the detector found {category.name}. Each box is
         a detection, labeled with the model class and its confidence score.
       </p>
+
+      <section className="mt-8">
+        <h2 className="text-2xl font-semibold">Roboflow examples</h2>
+        <p className="mt-2 max-w-2xl text-base-content/70">
+          Dataset images that contain the {category.name} class.
+        </p>
+        <RoboflowImages images={roboflowImages} className={category.name} />
+      </section>
 
       {frames.length === 0 ? (
         <div role="status" className="alert mt-6">
