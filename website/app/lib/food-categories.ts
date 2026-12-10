@@ -1,0 +1,33 @@
+export type FoodCategory = {
+  slug: string;
+  name: string;
+  image: string;
+};
+
+export type Detection = {
+  label: string;
+  confidence: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+export type DetectedFrame = {
+  id: string;
+  image: string;
+  detections: Detection[];
+};
+
+export function foodNameFromFile(filename: string) {
+  const base = filename.replace(/\.[^.]+$/, "");
+  return base
+    .split("_")
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+}
+
+export function formatConfidence(confidence: number) {
+  return `${Math.round(confidence * 100)}%`;
+}

@@ -1,0 +1,101 @@
+import { data, isRouteErrorResponse, Link } from "react-router";
+
+import type { Route } from "./+types/categories.$slug";
+import { AnnotatedFrame } from "~/components/annotated-frame";
+import { foodNameFromFile } from "~/lib/food-categories";
+import {
+  listDetectedFrames,
+  listFoodCategories,
+} from "~/lib/food-categories.server";
+
+export function meta({ loaderData }: Route.MetaArgs) {
+  const name = loaderData?.category.name ?? "Food category";
+  return [
+    { title: `${name} · Tasty Screen` },
+    {
+      name: "description",
+      content: `Frames where the visual detector found ${name}.`,
+    },
+  ];
+}
+
+export async function loader({ params }: Route.LoaderArgs) {
+  const categories = await listFoodCategories();
+  const category = categories.find((item) => item.slug === params.slug);
+  if (!category) {
+    throw data("Category not found", { status: 404 });
+  }
+
+  return {
+    category,
+    frames: await listDetectedFrames(category.slug),
+  };
+}
+
+export default function CategoryPage({ loaderData }: Route.ComponentProps) {
+  const { category, frames } = loaderData;
+
+  return (
+    <main className="mx-auto w-full max-w-6xl px-4 py-8">
+      <div className="breadcrumbs text-sm">
+        <ul>
+          <li>
+            <Link to="/">Food categories</Link>
+          </li>
+          <li>{category.name}</li>
+        </ul>
+      </div>
+
+      <h1 className="mt-4 text-3xl font-semibold">{category.name}</h1>
+      <p className="mt-2 max-w-2xl text-base-content/70">
+        Annotated frames where the detector found {category.name}. Each box is
+        a detection, labeled with the model class and its confidence score.
+      </p>
+
+      {frames.length === 0 ? (
+        <div role="status" className="alert mt-6">
+          <span>
+            No annotated frames are available for {category.name} yet. When the
+            detector publishes them, each frame will show its bounding boxes and
+            confidence scores.
+          </span>
+        </div>
+      ) : (
+        <ul className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {frames.map((frame) => (
+            <li key={frame.id} className="card bg-base-200">
+              <div className="card-body">
+                <h2 className="card-title">{foodNameFromFile(frame.id)}</h2>
+                <AnnotatedFrame
+                  image={frame.image}
+                  alt={`${category.name} detection frame ${foodNameFromFile(frame.id)}`}
+                  detections={frame.detections}
+                />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </main>
+  );
+}
+
+export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  const missing = isRouteErrorResponse(error) && error.status === 404;
+
+  return (
+    <main className="mx-auto w-full max-w-6xl px-4 py-8">
+      <h1 className="text-3xl font-semibold">
+        {missing ? "Category not found" : "Something went wrong"}
+      </h1>
+      <p className="mt-2 text-base-content/70">
+        {missing
+          ? "That food category is not part of the detector."
+          : "The category could not be loaded."}
+      </p>
+      <Link to="/" className="btn mt-6">
+        Back to categories
+      </Link>
+    </main>
+  );
+}
