@@ -198,6 +198,9 @@ These are the results of `sql/03_business_queries.sql` after a run with `mode = 
 
 The datasets and movie frames are not included in this repository.
 
+## Model 
+link to model : [link](https://drive.google.com/drive/folders/1dp0n5XDfL_k1tWs-5L38uc9EVz68VZuX?usp=sharing)
+
 ## Team
 
 | Member | Contribution |
