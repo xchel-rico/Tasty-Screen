@@ -178,12 +178,12 @@ These are the results of `sql/03_business_queries.sql` after a run with `mode = 
 | `dbt/` | Silver and gold models, seeds, tests and YAML documentation |
 | [`sample_data/`](sample_data/README.md) | Small offline sample of CinePile and USDA |
 | `sql/` | Project 1 schema and the business queries |
-| `scripts/` | Helper scripts: rebuild the sample, prepare frames for the sample, check the warehouse |
+| `scripts/` | Helper scripts: rebuild the sample, prepare frames for the sample, build the sample website data, check the warehouse |
 | [`tests/`](tests/README.md) | Extra Python tests |
 | `docs/` | Diagrams, [data dictionary](docs/data_dictionary.md), [data quality rules](docs/data_quality_rules.md), [frame dataset](docs/frame_dataset.md) |
 | [`vision/`](vision/README.md) | Detector project: choosing frames, annotation and training |
 | [`getting_started.ipynb`](getting_started.ipynb) | Guided first run on the sample |
-| `examples/` | Example list of frames for the visual step |
+| `examples/` | Example list of frames for the visual step, and [sample website data](examples/website/README.md) |
 
 ## Project status
 

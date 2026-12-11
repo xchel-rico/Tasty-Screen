@@ -1,0 +1,65 @@
+{
+  "sample": true,
+  "slug": "salad-vegetables",
+  "name": "salad-vegetables",
+  "is_beverage": false,
+  "updated_at": "2026-12-11T00:00:00Z",
+  "frames": [
+    {
+      "id": "382a656a7c03b078",
+      "image": "https://placehold.co/854x480/png?text=salad-vegetables",
+      "width": 854,
+      "height": 480,
+      "movie": "Deuce Bigalow: European Gigolo",
+      "year": 2005,
+      "clip_link": "https://youtube.com/watch?v=w71pHLUz2i0",
+      "timestamp_sec": 86,
+      "detections": [
+        {
+          "label": "salad-vegetables",
+          "confidence": 0.69,
+          "x": 0.432,
+          "y": 0.852,
+          "width": 0.288,
+          "height": 0.116
+        },
+        {
+          "label": "salad-vegetables",
+          "confidence": 0.78,
+          "x": 0.51,
+          "y": 0.301,
+          "width": 0.284,
+          "height": 0.246
+        }
+      ]
+    },
+    {
+      "id": "43ae66e113c7a789",
+      "image": "https://placehold.co/640x360/png?text=salad-vegetables",
+      "width": 640,
+      "height": 360,
+      "movie": "National Lampoon's Animal House",
+      "year": 1978,
+      "clip_link": "https://youtube.com/watch?v=FMENQeCbxfI",
+      "timestamp_sec": 58,
+      "detections": [
+        {
+          "label": "salad-vegetables",
+          "confidence": 0.59,
+          "x": 0.525,
+          "y": 0.2,
+          "width": 0.107,
+          "height": 0.129
+        },
+        {
+          "label": "salad-vegetables",
+          "confidence": 0.75,
+          "x": 0.2,
+          "y": 0.818,
+          "width": 0.128,
+          "height": 0.096
+        }
+      ]
+    }
+  ]
+}

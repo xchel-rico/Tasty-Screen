@@ -1,0 +1,84 @@
+{
+  "sample": true,
+  "updated_at": "2026-12-11T00:00:00Z",
+  "model_version": "sample",
+  "categories": [
+    {
+      "slug": "pizza",
+      "name": "pizza",
+      "is_beverage": false,
+      "frames": 2,
+      "movies": 2
+    },
+    {
+      "slug": "burger-sandwich",
+      "name": "burger-sandwich",
+      "is_beverage": false,
+      "frames": 5,
+      "movies": 5
+    },
+    {
+      "slug": "hot-dog",
+      "name": "hot dog",
+      "is_beverage": false,
+      "frames": 5,
+      "movies": 5
+    },
+    {
+      "slug": "salad-vegetables",
+      "name": "salad-vegetables",
+      "is_beverage": false,
+      "frames": 2,
+      "movies": 2
+    },
+    {
+      "slug": "fruit",
+      "name": "fruit",
+      "is_beverage": false,
+      "frames": 4,
+      "movies": 4
+    },
+    {
+      "slug": "cake-dessert",
+      "name": "cake-dessert",
+      "is_beverage": false,
+      "frames": 3,
+      "movies": 3
+    },
+    {
+      "slug": "other-food",
+      "name": "other food",
+      "is_beverage": false,
+      "frames": 6,
+      "movies": 6
+    },
+    {
+      "slug": "soup",
+      "name": "soup",
+      "is_beverage": false,
+      "frames": 0,
+      "movies": 0
+    },
+    {
+      "slug": "hot-drink",
+      "name": "hot drink",
+      "is_beverage": true,
+      "frames": 3,
+      "movies": 3
+    },
+    {
+      "slug": "alcoholic-drink",
+      "name": "alcoholic drink",
+      "is_beverage": true,
+      "frames": 4,
+      "movies": 4
+    },
+    {
+      "slug": "soft-drink-bottle",
+      "name": "soft drink-bottle",
+      "is_beverage": true,
+      "frames": 6,
+      "movies": 6
+    }
+  ]
+}

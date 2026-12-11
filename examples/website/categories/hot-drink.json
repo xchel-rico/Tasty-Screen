@@ -1,0 +1,93 @@
+{
+  "sample": true,
+  "slug": "hot-drink",
+  "name": "hot drink",
+  "is_beverage": true,
+  "updated_at": "2026-12-11T00:00:00Z",
+  "frames": [
+    {
+      "id": "092d3320b59d5ada",
+      "image": "https://placehold.co/854x480/png?text=hot-drink",
+      "width": 854,
+      "height": 480,
+      "movie": "Garfield: A Tail of Two Kitties",
+      "year": 2006,
+      "clip_link": "https://youtube.com/watch?v=SswN494Jxr8",
+      "timestamp_sec": 114,
+      "detections": [
+        {
+          "label": "hot drink",
+          "confidence": 0.58,
+          "x": 0.852,
+          "y": 0.608,
+          "width": 0.085,
+          "height": 0.242
+        },
+        {
+          "label": "hot drink",
+          "confidence": 0.55,
+          "x": 0.575,
+          "y": 0.08,
+          "width": 0.27,
+          "height": 0.258
+        }
+      ]
+    },
+    {
+      "id": "8354088bd98aad8b",
+      "image": "https://placehold.co/854x480/png?text=hot-drink",
+      "width": 854,
+      "height": 480,
+      "movie": "Last Night in Soho",
+      "year": 2021,
+      "clip_link": "https://youtube.com/watch?v=XP_5bfdDNCs",
+      "timestamp_sec": 110,
+      "detections": [
+        {
+          "label": "hot drink",
+          "confidence": 0.65,
+          "x": 0.266,
+          "y": 0.589,
+          "width": 0.129,
+          "height": 0.26
+        },
+        {
+          "label": "hot drink",
+          "confidence": 0.51,
+          "x": 0.286,
+          "y": 0.791,
+          "width": 0.13,
+          "height": 0.085
+        }
+      ]
+    },
+    {
+      "id": "d2dcf1a0890c17be",
+      "image": "https://placehold.co/854x480/png?text=hot-drink",
+      "width": 854,
+      "height": 480,
+      "movie": "The Dukes of Hazzard",
+      "year": 2005,
+      "clip_link": "https://youtube.com/watch?v=5HoL98HNOr8",
+      "timestamp_sec": 116,
+      "detections": [
+        {
+          "label": "hot drink",
+          "confidence": 0.46,
+          "x": 0.682,
+          "y": 0.765,
+          "width": 0.126,
+          "height": 0.135
+        },
+        {
+          "label": "hot drink",
+          "confidence": 0.49,
+          "x": 0.773,
+          "y": 0.677,
+          "width": 0.169,
+          "height": 0.217
+        }
+      ]
+    }
+  ]
+}

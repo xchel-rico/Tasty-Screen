@@ -1,0 +1,161 @@
+{
+  "sample": true,
+  "slug": "other-food",
+  "name": "other food",
+  "is_beverage": false,
+  "updated_at": "2026-12-11T00:00:00Z",
+  "frames": [
+    {
+      "id": "95d7bf9730da7f85",
+      "image": "https://placehold.co/854x480/png?text=other-food",
+      "width": 854,
+      "height": 480,
+      "movie": "54",
+      "year": 1998,
+      "clip_link": "https://youtube.com/watch?v=vzt7Yb_-yiY",
+      "timestamp_sec": 96,
+      "detections": [
+        {
+          "label": "other food",
+          "confidence": 0.41,
+          "x": 0.06,
+          "y": 0.729,
+          "width": 0.201,
+          "height": 0.174
+        },
+        {
+          "label": "other food",
+          "confidence": 0.86,
+          "x": 0.42,
+          "y": 0.118,
+          "width": 0.279,
+          "height": 0.2
+        }
+      ]
+    },
+    {
+      "id": "1433750261f3de55",
+      "image": "https://placehold.co/854x480/png?text=other-food",
+      "width": 854,
+      "height": 480,
+      "movie": "Deus ex Machina",
+      "year": 2015,
+      "clip_link": "https://youtube.com/watch?v=8cQVspzP0Ms",
+      "timestamp_sec": 34,
+      "detections": [
+        {
+          "label": "other food",
+          "confidence": 0.49,
+          "x": 0.204,
+          "y": 0.159,
+          "width": 0.276,
+          "height": 0.243
+        }
+      ]
+    },
+    {
+      "id": "69398ae890288496",
+      "image": "https://placehold.co/854x480/png?text=other-food",
+      "width": 854,
+      "height": 480,
+      "movie": "Kiss the Girls",
+      "year": 1997,
+      "clip_link": "https://youtube.com/watch?v=zPa3qf25T3s",
+      "timestamp_sec": 10,
+      "detections": [
+        {
+          "label": "other food",
+          "confidence": 0.59,
+          "x": 0.056,
+          "y": 0.218,
+          "width": 0.191,
+          "height": 0.109
+        }
+      ]
+    },
+    {
+      "id": "0d24323a7f1324f8",
+      "image": "https://placehold.co/640x360/png?text=other-food",
+      "width": 640,
+      "height": 360,
+      "movie": "The Dukes of Hazzard",
+      "year": 2005,
+      "clip_link": "https://youtube.com/watch?v=5HoL98HNOr8",
+      "timestamp_sec": 22,
+      "detections": [
+        {
+          "label": "other food",
+          "confidence": 0.74,
+          "x": 0.728,
+          "y": 0.5,
+          "width": 0.263,
+          "height": 0.235
+        },
+        {
+          "label": "other food",
+          "confidence": 0.56,
+          "x": 0.609,
+          "y": 0.695,
+          "width": 0.082,
+          "height": 0.26
+        }
+      ]
+    },
+    {
+      "id": "32147f3c90c5bb73",
+      "image": "https://placehold.co/640x360/png?text=other-food",
+      "width": 640,
+      "height": 360,
+      "movie": "The Odd Couple",
+      "year": 1968,
+      "clip_link": "https://youtube.com/watch?v=f_5nHV8FJyI",
+      "timestamp_sec": 28,
+      "detections": [
+        {
+          "label": "other food",
+          "confidence": 0.9,
+          "x": 0.041,
+          "y": 0.549,
+          "width": 0.191,
+          "height": 0.135
+        },
+        {
+          "label": "other food",
+          "confidence": 0.58,
+          "x": 0.097,
+          "y": 0.892,
+          "width": 0.262,
+          "height": 0.09
+        }
+      ]
+    },
+    {
+      "id": "23207fee87151e1f",
+      "image": "https://placehold.co/640x360/png?text=other-food",
+      "width": 640,
+      "height": 360,
+      "movie": "The Road to El Dorado",
+      "year": 2000,
+      "clip_link": "https://youtube.com/watch?v=NipqouLNqAY",
+      "timestamp_sec": 120,
+      "detections": [
+        {
+          "label": "other food",
+          "confidence": 0.53,
+          "x": 0.346,
+          "y": 0.512,
+          "width": 0.125,
+          "height": 0.238
+        },
+        {
+          "label": "other food",
+          "confidence": 0.81,
+          "x": 0.062,
+          "y": 0.39,
+          "width": 0.146,
+          "height": 0.15
+        }
+      ]
+    }
+  ]
+}

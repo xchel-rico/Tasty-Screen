@@ -1,0 +1,137 @@
+{
+  "sample": true,
+  "slug": "soft-drink-bottle",
+  "name": "soft drink-bottle",
+  "is_beverage": true,
+  "updated_at": "2026-12-11T00:00:00Z",
+  "frames": [
+    {
+      "id": "9febed6c7bbc9833",
+      "image": "https://placehold.co/640x360/png?text=soft-drink-bottle",
+      "width": 640,
+      "height": 360,
+      "movie": "Billy Madison",
+      "year": 1995,
+      "clip_link": "https://youtube.com/watch?v=wf-gIUYRCyk",
+      "timestamp_sec": 80,
+      "detections": [
+        {
+          "label": "soft drink-bottle",
+          "confidence": 0.72,
+          "x": 0.589,
+          "y": 0.278,
+          "width": 0.18,
+          "height": 0.275
+        }
+      ]
+    },
+    {
+      "id": "29419fcc7ef65f0f",
+      "image": "https://placehold.co/854x480/png?text=soft-drink-bottle",
+      "width": 854,
+      "height": 480,
+      "movie": "Garfield: A Tail of Two Kitties",
+      "year": 2006,
+      "clip_link": "https://youtube.com/watch?v=SswN494Jxr8",
+      "timestamp_sec": 56,
+      "detections": [
+        {
+          "label": "soft drink-bottle",
+          "confidence": 0.52,
+          "x": 0.387,
+          "y": 0.742,
+          "width": 0.182,
+          "height": 0.177
+        },
+        {
+          "label": "soft drink-bottle",
+          "confidence": 0.45,
+          "x": 0.384,
+          "y": 0.559,
+          "width": 0.255,
+          "height": 0.117
+        }
+      ]
+    },
+    {
+      "id": "39f0c3b1c123d9f3",
+      "image": "https://placehold.co/854x480/png?text=soft-drink-bottle",
+      "width": 854,
+      "height": 480,
+      "movie": "Kill the Messenger",
+      "year": 2014,
+      "clip_link": "https://youtube.com/watch?v=Q2-4x2KuRqE",
+      "timestamp_sec": 60,
+      "detections": [
+        {
+          "label": "soft drink-bottle",
+          "confidence": 0.94,
+          "x": 0.443,
+          "y": 0.734,
+          "width": 0.256,
+          "height": 0.227
+        }
+      ]
+    },
+    {
+      "id": "0b68a2ad9ab00074",
+      "image": "https://placehold.co/640x360/png?text=soft-drink-bottle",
+      "width": 640,
+      "height": 360,
+      "movie": "Men in Black³",
+      "year": 2012,
+      "clip_link": "https://youtube.com/watch?v=zUL_yawY6Ks",
+      "timestamp_sec": 30,
+      "detections": [
+        {
+          "label": "soft drink-bottle",
+          "confidence": 0.66,
+          "x": 0.414,
+          "y": 0.704,
+          "width": 0.257,
+          "height": 0.233
+        }
+      ]
+    },
+    {
+      "id": "9a67d7f677920b44",
+      "image": "https://placehold.co/640x360/png?text=soft-drink-bottle",
+      "width": 640,
+      "height": 360,
+      "movie": "The Outfit",
+      "year": 2022,
+      "clip_link": "https://youtube.com/watch?v=d-gE94OuL40",
+      "timestamp_sec": 12,
+      "detections": [
+        {
+          "label": "soft drink-bottle",
+          "confidence": 0.51,
+          "x": 0.019,
+          "y": 0.213,
+          "width": 0.228,
+          "height": 0.129
+        }
+      ]
+    },
+    {
+      "id": "c60a72f14911c386",
+      "image": "https://placehold.co/640x360/png?text=soft-drink-bottle",
+      "width": 640,
+      "height": 360,
+      "movie": "White Boy Rick",
+      "year": 2018,
+      "clip_link": "https://youtube.com/watch?v=-FQOaUEE69I",
+      "timestamp_sec": 32,
+      "detections": [
+        {
+          "label": "soft drink-bottle",
+          "confidence": 0.81,
+          "x": 0.598,
+          "y": 0.098,
+          "width": 0.224,
+          "height": 0.081
+        }
+      ]
+    }
+  ]
+}

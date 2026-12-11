@@ -1,0 +1,49 @@
+{
+  "sample": true,
+  "slug": "pizza",
+  "name": "pizza",
+  "is_beverage": false,
+  "updated_at": "2026-12-11T00:00:00Z",
+  "frames": [
+    {
+      "id": "04471a722bd6f022",
+      "image": "https://placehold.co/854x480/png?text=pizza",
+      "width": 854,
+      "height": 480,
+      "movie": "On the Waterfront",
+      "year": 1954,
+      "clip_link": "https://youtube.com/watch?v=2u1RrWj4RDk",
+      "timestamp_sec": 30,
+      "detections": [
+        {
+          "label": "pizza",
+          "confidence": 0.89,
+          "x": 0.066,
+          "y": 0.325,
+          "width": 0.242,
+          "height": 0.229
+        }
+      ]
+    },
+    {
+      "id": "7f740258095abe2a",
+      "image": "https://placehold.co/854x480/png?text=pizza",
+      "width": 854,
+      "height": 480,
+      "movie": "The Love Guru",
+      "year": 2008,
+      "clip_link": "https://youtube.com/watch?v=OgEr2VRg6n0",
+      "timestamp_sec": 12,
+      "detections": [
+        {
+          "label": "pizza",
+          "confidence": 0.71,
+          "x": 0.622,
+          "y": 0.553,
+          "width": 0.131,
+          "height": 0.212
+        }
+      ]
+    }
+  ]
+}

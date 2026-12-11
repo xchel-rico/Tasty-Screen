@@ -1,0 +1,97 @@
+{
+  "sample": true,
+  "slug": "fruit",
+  "name": "fruit",
+  "is_beverage": false,
+  "updated_at": "2026-12-11T00:00:00Z",
+  "frames": [
+    {
+      "id": "cc520d151016f390",
+      "image": "https://placehold.co/640x360/png?text=fruit",
+      "width": 640,
+      "height": 360,
+      "movie": "Horton Hears a Who!",
+      "year": 2008,
+      "clip_link": "https://youtube.com/watch?v=7FkWC2S0MfY",
+      "timestamp_sec": 28,
+      "detections": [
+        {
+          "label": "fruit",
+          "confidence": 0.72,
+          "x": 0.185,
+          "y": 0.343,
+          "width": 0.239,
+          "height": 0.274
+        }
+      ]
+    },
+    {
+      "id": "1cc1d98e554fa1be",
+      "image": "https://placehold.co/640x360/png?text=fruit",
+      "width": 640,
+      "height": 360,
+      "movie": "Multiplicity",
+      "year": 1996,
+      "clip_link": "https://youtube.com/watch?v=tQlujXWP-5c",
+      "timestamp_sec": 26,
+      "detections": [
+        {
+          "label": "fruit",
+          "confidence": 0.63,
+          "x": 0.42,
+          "y": 0.601,
+          "width": 0.101,
+          "height": 0.175
+        }
+      ]
+    },
+    {
+      "id": "7bda5a9dd648e341",
+      "image": "https://placehold.co/854x480/png?text=fruit",
+      "width": 854,
+      "height": 480,
+      "movie": "The Love Guru",
+      "year": 2008,
+      "clip_link": "https://youtube.com/watch?v=OgEr2VRg6n0",
+      "timestamp_sec": 8,
+      "detections": [
+        {
+          "label": "fruit",
+          "confidence": 0.87,
+          "x": 0.118,
+          "y": 0.348,
+          "width": 0.293,
+          "height": 0.284
+        }
+      ]
+    },
+    {
+      "id": "a842b98ea6b5d6e8",
+      "image": "https://placehold.co/854x480/png?text=fruit",
+      "width": 854,
+      "height": 480,
+      "movie": "The Road to El Dorado",
+      "year": 2000,
+      "clip_link": "https://youtube.com/watch?v=NipqouLNqAY",
+      "timestamp_sec": 8,
+      "detections": [
+        {
+          "label": "fruit",
+          "confidence": 0.46,
+          "x": 0.146,
+          "y": 0.399,
+          "width": 0.24,
+          "height": 0.256
+        },
+        {
+          "label": "fruit",
+          "confidence": 0.65,
+          "x": 0.777,
+          "y": 0.066,
+          "width": 0.111,
+          "height": 0.12
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "sample": true,
+  "slug": "cake-dessert",
+  "name": "cake-dessert",
+  "is_beverage": false,
+  "updated_at": "2026-12-11T00:00:00Z",
+  "frames": [
+    {
+      "id": "ee7cd86de2dd1325",
+      "image": "https://placehold.co/854x480/png?text=cake-dessert",
+      "width": 854,
+      "height": 480,
+      "movie": "Shrek Forever After",
+      "year": 2010,
+      "clip_link": "https://youtube.com/watch?v=6I5B0jyLBUg",
+      "timestamp_sec": 76,
+      "detections": [
+        {
+          "label": "cake-dessert",
+          "confidence": 0.72,
+          "x": 0.38,
+          "y": 0.773,
+          "width": 0.245,
+          "height": 0.093
+        }
+      ]
+    },
+    {
+      "id": "6dc1329e4aa9ed5b",
+      "image": "https://placehold.co/854x480/png?text=cake-dessert",
+      "width": 854,
+      "height": 480,
+      "movie": "The French Connection",
+      "year": 1971,
+      "clip_link": "https://youtube.com/watch?v=JD-K9Exe8jw",
+      "timestamp_sec": 8,
+      "detections": [
+        {
+          "label": "cake-dessert",
+          "confidence": 0.44,
+          "x": 0.632,
+          "y": 0.365,
+          "width": 0.267,
+          "height": 0.095
+        }
+      ]
+    },
+    {
+      "id": "17509d6b71e41595",
+      "image": "https://placehold.co/640x360/png?text=cake-dessert",
+      "width": 640,
+      "height": 360,
+      "movie": "The Outfit",
+      "year": 2022,
+      "clip_link": "https://youtube.com/watch?v=d-gE94OuL40",
+      "timestamp_sec": 2,
+      "detections": [
+        {
+          "label": "cake-dessert",
+          "confidence": 0.65,
+          "x": 0.365,
+          "y": 0.716,
+          "width": 0.138,
+          "height": 0.252
+        },
+        {
+          "label": "cake-dessert",
+          "confidence": 0.8,
+          "x": 0.109,
+          "y": 0.237,
+          "width": 0.299,
+          "height": 0.202
+        }
+      ]
+    }
+  ]
+}

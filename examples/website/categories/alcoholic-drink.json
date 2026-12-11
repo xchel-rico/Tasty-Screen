@@ -1,0 +1,105 @@
+{
+  "sample": true,
+  "slug": "alcoholic-drink",
+  "name": "alcoholic drink",
+  "is_beverage": true,
+  "updated_at": "2026-12-11T00:00:00Z",
+  "frames": [
+    {
+      "id": "3ffa71421f61fa29",
+      "image": "https://placehold.co/640x360/png?text=alcoholic-drink",
+      "width": 640,
+      "height": 360,
+      "movie": "Deuce Bigalow: European Gigolo",
+      "year": 2005,
+      "clip_link": "https://youtube.com/watch?v=w71pHLUz2i0",
+      "timestamp_sec": 72,
+      "detections": [
+        {
+          "label": "alcoholic drink",
+          "confidence": 0.61,
+          "x": 0.657,
+          "y": 0.135,
+          "width": 0.122,
+          "height": 0.226
+        }
+      ]
+    },
+    {
+      "id": "cf83b78881b2256e",
+      "image": "https://placehold.co/640x360/png?text=alcoholic-drink",
+      "width": 640,
+      "height": 360,
+      "movie": "Killing Hasselhoff",
+      "year": 2017,
+      "clip_link": "https://youtube.com/watch?v=Uz8w8WHmWMI",
+      "timestamp_sec": 4,
+      "detections": [
+        {
+          "label": "alcoholic drink",
+          "confidence": 0.72,
+          "x": 0.715,
+          "y": 0.033,
+          "width": 0.273,
+          "height": 0.137
+        }
+      ]
+    },
+    {
+      "id": "97fa897b15cee62f",
+      "image": "https://placehold.co/640x360/png?text=alcoholic-drink",
+      "width": 640,
+      "height": 360,
+      "movie": "Multiplicity",
+      "year": 1996,
+      "clip_link": "https://youtube.com/watch?v=tQlujXWP-5c",
+      "timestamp_sec": 46,
+      "detections": [
+        {
+          "label": "alcoholic drink",
+          "confidence": 0.46,
+          "x": 0.741,
+          "y": 0.134,
+          "width": 0.176,
+          "height": 0.297
+        },
+        {
+          "label": "alcoholic drink",
+          "confidence": 0.69,
+          "x": 0.734,
+          "y": 0.566,
+          "width": 0.09,
+          "height": 0.176
+        }
+      ]
+    },
+    {
+      "id": "bbc711ef80d14065",
+      "image": "https://placehold.co/854x480/png?text=alcoholic-drink",
+      "width": 854,
+      "height": 480,
+      "movie": "The Outfit",
+      "year": 2022,
+      "clip_link": "https://youtube.com/watch?v=d-gE94OuL40",
+      "timestamp_sec": 48,
+      "detections": [
+        {
+          "label": "alcoholic drink",
+          "confidence": 0.58,
+          "x": 0.284,
+          "y": 0.656,
+          "width": 0.095,
+          "height": 0.226
+        },
+        {
+          "label": "alcoholic drink",
+          "confidence": 0.57,
+          "x": 0.311,
+          "y": 0.344,
+          "width": 0.238,
+          "height": 0.146
+        }
+      ]
+    }
+  ]
+}

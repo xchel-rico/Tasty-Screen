@@ -1,0 +1,141 @@
+{
+  "sample": true,
+  "slug": "hot-dog",
+  "name": "hot dog",
+  "is_beverage": false,
+  "updated_at": "2026-12-11T00:00:00Z",
+  "frames": [
+    {
+      "id": "da941160fc4b085c",
+      "image": "https://placehold.co/640x360/png?text=hot-dog",
+      "width": 640,
+      "height": 360,
+      "movie": "Jackass Presents: Bad Grandpa",
+      "year": 2013,
+      "clip_link": "https://youtube.com/watch?v=IbkWZDej_v8",
+      "timestamp_sec": 100,
+      "detections": [
+        {
+          "label": "hot dog",
+          "confidence": 0.65,
+          "x": 0.854,
+          "y": 0.722,
+          "width": 0.105,
+          "height": 0.176
+        },
+        {
+          "label": "hot dog",
+          "confidence": 0.5,
+          "x": 0.787,
+          "y": 0.705,
+          "width": 0.138,
+          "height": 0.19
+        }
+      ]
+    },
+    {
+      "id": "0d439e8a169d39aa",
+      "image": "https://placehold.co/854x480/png?text=hot-dog",
+      "width": 854,
+      "height": 480,
+      "movie": "National Lampoon's Animal House",
+      "year": 1978,
+      "clip_link": "https://youtube.com/watch?v=FMENQeCbxfI",
+      "timestamp_sec": 78,
+      "detections": [
+        {
+          "label": "hot dog",
+          "confidence": 0.6,
+          "x": 0.801,
+          "y": 0.722,
+          "width": 0.187,
+          "height": 0.105
+        },
+        {
+          "label": "hot dog",
+          "confidence": 0.71,
+          "x": 0.068,
+          "y": 0.635,
+          "width": 0.133,
+          "height": 0.133
+        }
+      ]
+    },
+    {
+      "id": "5626f8bd2ca7ad18",
+      "image": "https://placehold.co/640x360/png?text=hot-dog",
+      "width": 640,
+      "height": 360,
+      "movie": "The House Bunny",
+      "year": 2008,
+      "clip_link": "https://youtube.com/watch?v=OJyRbpjlrmA",
+      "timestamp_sec": 108,
+      "detections": [
+        {
+          "label": "hot dog",
+          "confidence": 0.7,
+          "x": 0.69,
+          "y": 0.399,
+          "width": 0.114,
+          "height": 0.248
+        }
+      ]
+    },
+    {
+      "id": "bc4fbf8d441808de",
+      "image": "https://placehold.co/854x480/png?text=hot-dog",
+      "width": 854,
+      "height": 480,
+      "movie": "The Outfit",
+      "year": 2022,
+      "clip_link": "https://youtube.com/watch?v=d-gE94OuL40",
+      "timestamp_sec": 96,
+      "detections": [
+        {
+          "label": "hot dog",
+          "confidence": 0.72,
+          "x": 0.274,
+          "y": 0.824,
+          "width": 0.244,
+          "height": 0.174
+        },
+        {
+          "label": "hot dog",
+          "confidence": 0.82,
+          "x": 0.766,
+          "y": 0.124,
+          "width": 0.11,
+          "height": 0.189
+        }
+      ]
+    },
+    {
+      "id": "016b14ca7b8e9244",
+      "image": "https://placehold.co/854x480/png?text=hot-dog",
+      "width": 854,
+      "height": 480,
+      "movie": "The Visit",
+      "year": 2015,
+      "clip_link": "https://youtube.com/watch?v=o3s4QiK4MSM",
+      "timestamp_sec": 102,
+      "detections": [
+        {
+          "label": "hot dog",
+          "confidence": 0.73,
+          "x": 0.369,
+          "y": 0.21,
+          "width": 0.211,
+          "height": 0.165
+        },
+        {
+          "label": "hot dog",
+          "confidence": 0.77,
+          "x": 0.091,
+          "y": 0.631,
+          "width": 0.202,
+          "height": 0.287
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,133 @@
+{
+  "sample": true,
+  "slug": "burger-sandwich",
+  "name": "burger-sandwich",
+  "is_beverage": false,
+  "updated_at": "2026-12-11T00:00:00Z",
+  "frames": [
+    {
+      "id": "d5daca75d1eb18de",
+      "image": "https://placehold.co/854x480/png?text=burger-sandwich",
+      "width": 854,
+      "height": 480,
+      "movie": "Casablanca",
+      "year": 1942,
+      "clip_link": "https://youtube.com/watch?v=mK10Ze-mcQo",
+      "timestamp_sec": 120,
+      "detections": [
+        {
+          "label": "burger-sandwich",
+          "confidence": 0.75,
+          "x": 0.8,
+          "y": 0.31,
+          "width": 0.097,
+          "height": 0.144
+        },
+        {
+          "label": "burger-sandwich",
+          "confidence": 0.76,
+          "x": 0.679,
+          "y": 0.892,
+          "width": 0.122,
+          "height": 0.095
+        }
+      ]
+    },
+    {
+      "id": "5d0ff733a6c11326",
+      "image": "https://placehold.co/854x480/png?text=burger-sandwich",
+      "width": 854,
+      "height": 480,
+      "movie": "Kiss the Girls",
+      "year": 1997,
+      "clip_link": "https://youtube.com/watch?v=zPa3qf25T3s",
+      "timestamp_sec": 112,
+      "detections": [
+        {
+          "label": "burger-sandwich",
+          "confidence": 0.86,
+          "x": 0.136,
+          "y": 0.291,
+          "width": 0.164,
+          "height": 0.18
+        }
+      ]
+    },
+    {
+      "id": "541a1550de7242d0",
+      "image": "https://placehold.co/640x360/png?text=burger-sandwich",
+      "width": 640,
+      "height": 360,
+      "movie": "The Love Guru",
+      "year": 2008,
+      "clip_link": "https://youtube.com/watch?v=OgEr2VRg6n0",
+      "timestamp_sec": 90,
+      "detections": [
+        {
+          "label": "burger-sandwich",
+          "confidence": 0.8,
+          "x": 0.128,
+          "y": 0.335,
+          "width": 0.214,
+          "height": 0.118
+        }
+      ]
+    },
+    {
+      "id": "05732bdcc7ec19fd",
+      "image": "https://placehold.co/854x480/png?text=burger-sandwich",
+      "width": 854,
+      "height": 480,
+      "movie": "The Lovely Bones",
+      "year": 2009,
+      "clip_link": "https://youtube.com/watch?v=M-APah17AQA",
+      "timestamp_sec": 90,
+      "detections": [
+        {
+          "label": "burger-sandwich",
+          "confidence": 0.93,
+          "x": 0.284,
+          "y": 0.082,
+          "width": 0.155,
+          "height": 0.114
+        },
+        {
+          "label": "burger-sandwich",
+          "confidence": 0.73,
+          "x": 0.726,
+          "y": 0.536,
+          "width": 0.101,
+          "height": 0.266
+        }
+      ]
+    },
+    {
+      "id": "efaeeadfc0f6ffe8",
+      "image": "https://placehold.co/854x480/png?text=burger-sandwich",
+      "width": 854,
+      "height": 480,
+      "movie": "White Boy Rick",
+      "year": 2018,
+      "clip_link": "https://youtube.com/watch?v=-FQOaUEE69I",
+      "timestamp_sec": 88,
+      "detections": [
+        {
+          "label": "burger-sandwich",
+          "confidence": 0.53,
+          "x": 0.024,
+          "y": 0.236,
+          "width": 0.265,
+          "height": 0.251
+        },
+        {
+          "label": "burger-sandwich",
+          "confidence": 0.92,
+          "x": 0.755,
+          "y": 0.275,
+          "width": 0.139,
+          "height": 0.126
+        }
+      ]
+    }
+  ]
+}
