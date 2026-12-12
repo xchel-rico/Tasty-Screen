@@ -80,7 +80,7 @@ The dbt lineage graph below shows how the bronze sources (green) and the seeds g
 
 **Running it again.** Every run writes its rows under a batch id `<mode>_<date>`, for example `sample_2026-11-24`. Running the same day again replaces that batch instead of adding duplicates, and gold is rebuilt from silver. Gold holds one mode at a time. If you change the seeds, read [rule W7](docs/data_quality_rules.md#w-star-schema-dbtmodelsgold).
 
-**Visual step.** `ingest_visual` looks for a list of frames in `data/bronze/frame_manifests/<batch_id>.json` ([example](examples/visual_frames.json)) and for the model in `vision/models/weights.pt`, which is not in Git. With no list, the step is skipped and the rest of the pipeline continues. A broken list or a missing model makes the task fail. For each clip, dbt keeps only the latest batch, so a list must contain all the frames of the clips it includes. Downloading the clips and writing the list is still manual; section 7 of the [notebook](getting_started.ipynb) shows how to do it for the sample. To run the detector without Airflow, see [vision/README.md](vision/README.md#run-inference-outside-the-dag).
+**Visual step.** `ingest_visual` looks for a list of frames in `data/bronze/frame_manifests/<batch_id>.json` ([example](examples/visual_frames.json)) and for the model in `vision/models/weights.pt`, which is not in Git ([download](#model)). With no list, the step is skipped and the rest of the pipeline continues. A broken list or a missing model makes the task fail. For each clip, dbt keeps only the latest batch, so a list must contain all the frames of the clips it includes. Downloading the clips and writing the list is still manual; section 7 of the [notebook](getting_started.ipynb) shows how to do it for the sample. To run the detector without Airflow, see [vision/README.md](vision/README.md#run-inference-outside-the-dag).
 
 The same steps can also be run by hand from the Python container. The batch id must start with the mode, because that is how dbt picks the rows:
 
@@ -198,8 +198,9 @@ These are the results of `sql/03_business_queries.sql` after a run with `mode = 
 
 The datasets and movie frames are not included in this repository.
 
-## Model 
-link to model : [link](https://drive.google.com/drive/folders/1dp0n5XDfL_k1tWs-5L38uc9EVz68VZuX?usp=sharing)
+## Model
+
+The detector checkpoint is not in Git. Download `weights.pt` (122 MB) from [Google Drive](https://drive.google.com/drive/folders/1dp0n5XDfL_k1tWs-5L38uc9EVz68VZuX?usp=sharing) and save it as `vision/models/weights.pt`. Only the visual step needs it.
 
 ## Team
 
