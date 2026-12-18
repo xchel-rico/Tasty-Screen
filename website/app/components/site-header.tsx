@@ -9,7 +9,12 @@ export function SiteHeader() {
         </Link>
       </div>
       <div className="navbar-end">
-        <span className="text-sm text-base-content/70">Food categories</span>
+        <nav className="flex items-center gap-4">
+          <Link to="/research" className="text-sm text-base-content/70 hover:text-base-content">
+            Research
+          </Link>
+          <span className="text-sm text-base-content/70">Food categories</span>
+        </nav>
       </div>
     </header>
   );
