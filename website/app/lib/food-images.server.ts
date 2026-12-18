@@ -1,12 +1,12 @@
-import type {
-  RoboflowBox,
-  RoboflowImage,
-  RoboflowImagePage,
+import {
+  IMAGE_LIMIT,
+  type RoboflowBox,
+  type RoboflowImage,
+  type RoboflowImagePage,
 } from "./food-categories";
 
 const API_URL = process.env.ROBOFLOW_IMAGES_API_URL;
 const API_KEY = process.env.ROBOFLOW_IMAGES_API_KEY;
-export const IMAGE_LIMIT = 12;
 
 const ROBOFLOW_CLASS_BY_SLUG: Record<string, string> = {
   alcoholic: "alcoholic drink",

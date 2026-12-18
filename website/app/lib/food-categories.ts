@@ -1,3 +1,5 @@
+export const IMAGE_LIMIT = 12;
+
 export type FoodCategory = {
   slug: string;
   name: string;

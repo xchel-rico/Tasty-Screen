@@ -43,7 +43,7 @@ function isUnitInterval(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1;
 }
 
-export function parseDetection(value: unknown): Detection | null {
+function parseDetection(value: unknown): Detection | null {
   if (!isRecord(value)) return null;
   if (typeof value.label !== "string" || value.label.trim() === "") return null;
   if (!isUnitInterval(value.confidence)) return null;
