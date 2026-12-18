@@ -1,4 +1,4 @@
-import { data, isRouteErrorResponse, Link } from "react-router";
+import { data, isRouteErrorResponse, Link, useNavigate } from "react-router";
 
 import type { Route } from "./+types/categories.$slug";
 import { AnnotatedFrame } from "~/components/annotated-frame";
@@ -8,7 +8,7 @@ import {
   listDetectedFrames,
   listFoodCategories,
 } from "~/lib/food-categories.server";
-import { listRoboflowImages } from "~/lib/food-images.server";
+import { IMAGE_LIMIT, listRoboflowImages } from "~/lib/food-images.server";
 
 export function meta({ loaderData }: Route.MetaArgs) {
   const name = loaderData?.category.name ?? "Food category";
@@ -21,27 +21,64 @@ export function meta({ loaderData }: Route.MetaArgs) {
   ];
 }
 
-export async function loader({ params }: Route.LoaderArgs) {
+function requestedOffset(request: Request) {
+  const raw = new URL(request.url).searchParams.get("offset");
+  if (raw === null) return null;
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+}
+
+async function randomRoboflowPage(slug: string) {
+  const probe = await listRoboflowImages(slug, 1, 0);
+  const total = probe?.total ?? null;
+  const offset =
+    total !== null && total > IMAGE_LIMIT
+      ? Math.floor(Math.random() * (total - IMAGE_LIMIT + 1))
+      : 0;
+  return listRoboflowImages(slug, IMAGE_LIMIT, offset);
+}
+
+export async function loader({ params, request }: Route.LoaderArgs) {
   const categories = await listFoodCategories();
   const category = categories.find((item) => item.slug === params.slug);
   if (!category) {
     throw data("Category not found", { status: 404 });
   }
 
+  const offset = requestedOffset(request);
+  const roboflowPromise =
+    offset === null
+      ? randomRoboflowPage(category.slug)
+      : listRoboflowImages(category.slug, IMAGE_LIMIT, offset);
+
   const [frames, roboflowPage] = await Promise.all([
     listDetectedFrames(category.slug),
-    listRoboflowImages(category.slug),
+    roboflowPromise,
   ]);
 
   return {
     category,
     frames,
-    roboflowImages: roboflowPage?.results ?? [],
+    roboflowPage,
   };
 }
 
 export default function CategoryPage({ loaderData }: Route.ComponentProps) {
-  const { category, frames, roboflowImages } = loaderData;
+  const { category, frames, roboflowPage } = loaderData;
+  const navigate = useNavigate();
+  const images = roboflowPage?.results ?? [];
+  const total = roboflowPage?.total ?? null;
+  const canShuffle = total !== null && total > IMAGE_LIMIT;
+
+  function shuffle() {
+    if (!roboflowPage || total === null || total <= IMAGE_LIMIT) return;
+    const maxOffset = total - IMAGE_LIMIT;
+    let next = Math.floor(Math.random() * (maxOffset + 1));
+    if (next === roboflowPage.offset && maxOffset > 0) {
+      next = (next + 1) % (maxOffset + 1);
+    }
+    navigate(`?offset=${next}`);
+  }
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8">
@@ -61,11 +98,28 @@ export default function CategoryPage({ loaderData }: Route.ComponentProps) {
       </p>
 
       <section className="mt-8">
-        <h2 className="text-2xl font-semibold">Roboflow examples</h2>
-        <p className="mt-2 max-w-2xl text-base-content/70">
-          Dataset images that contain the {category.name} class.
-        </p>
-        <RoboflowImages images={roboflowImages} className={category.name} />
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-2xl font-semibold">Roboflow examples</h2>
+            <p className="mt-2 max-w-2xl text-base-content/70">
+              Movie scenes from the dataset that contain the {category.name}{" "}
+              class. Shuffle to discover different scenes.
+            </p>
+          </div>
+          {canShuffle ? (
+            <button type="button" className="btn" onClick={shuffle}>
+              Shuffle
+            </button>
+          ) : null}
+        </div>
+        {roboflowPage && total !== null ? (
+          <p className="mt-3 text-sm text-base-content/70">
+            Showing {roboflowPage.offset + 1}–
+            {Math.min(roboflowPage.offset + images.length, total)} of {total}{" "}
+            dataset images
+          </p>
+        ) : null}
+        <RoboflowImages images={images} className={category.name} />
       </section>
 
       {frames.length === 0 ? (

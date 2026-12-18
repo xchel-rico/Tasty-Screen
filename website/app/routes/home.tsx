@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 import type { Route } from "./+types/home";
 import { listFoodCategories } from "~/lib/food-categories.server";
@@ -20,6 +20,14 @@ export async function loader() {
 
 export default function Home({ loaderData }: Route.ComponentProps) {
   const [query, setQuery] = useState("");
+  const navigate = useNavigate();
+
+  function surpriseMe() {
+    const { categories } = loaderData;
+    if (categories.length === 0) return;
+    const pick = categories[Math.floor(Math.random() * categories.length)];
+    navigate(`/categories/${pick.slug}`);
+  }
   const normalizedQuery = query.trim().toLowerCase();
   const categories = useMemo(() => {
     if (!normalizedQuery) return loaderData.categories;
@@ -56,6 +64,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             Clear
           </button>
         ) : null}
+        <button type="button" className="btn" onClick={surpriseMe}>
+          Surprise me
+        </button>
       </div>
 
       <p className="mt-4 text-sm text-base-content/70">

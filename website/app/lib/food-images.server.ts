@@ -6,7 +6,7 @@ import type {
 
 const API_URL = process.env.ROBOFLOW_IMAGES_API_URL;
 const API_KEY = process.env.ROBOFLOW_IMAGES_API_KEY;
-const IMAGE_LIMIT = 12;
+export const IMAGE_LIMIT = 12;
 
 const ROBOFLOW_CLASS_BY_SLUG: Record<string, string> = {
   alcoholic: "alcoholic drink",
