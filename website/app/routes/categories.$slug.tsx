@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { data, isRouteErrorResponse, Link, useNavigate } from "react-router";
 
 import type { Route } from "./+types/categories.$slug";
@@ -9,6 +10,8 @@ import {
   listFoodCategories,
 } from "~/lib/food-categories.server";
 import { IMAGE_LIMIT, listRoboflowImages } from "~/lib/food-images.server";
+import { loadPublishedCategory } from "~/lib/published-data.server";
+import { MovieScenes } from "~/components/movie-scenes";
 
 export function meta({ loaderData }: Route.MetaArgs) {
   const name = loaderData?.category.name ?? "Food category";
@@ -51,20 +54,23 @@ export async function loader({ params, request }: Route.LoaderArgs) {
       ? randomRoboflowPage(category.slug)
       : listRoboflowImages(category.slug, IMAGE_LIMIT, offset);
 
-  const [frames, roboflowPage] = await Promise.all([
+  const [frames, roboflowPage, scenes] = await Promise.all([
     listDetectedFrames(category.slug),
     roboflowPromise,
+    loadPublishedCategory(category.slug.replaceAll("_", "-")),
   ]);
 
   return {
     category,
     frames,
     roboflowPage,
+    scenes,
   };
 }
 
 export default function CategoryPage({ loaderData }: Route.ComponentProps) {
-  const { category, frames, roboflowPage } = loaderData;
+  const { category, frames, roboflowPage, scenes } = loaderData;
+  const [tab, setTab] = useState<"scenes" | "detector">("scenes");
   const navigate = useNavigate();
   const images = roboflowPage?.results ?? [];
   const total = roboflowPage?.total ?? null;
@@ -97,54 +103,83 @@ export default function CategoryPage({ loaderData }: Route.ComponentProps) {
         a detection, labeled with the model class and its confidence score.
       </p>
 
-      <section className="mt-8">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="text-2xl font-semibold">Roboflow examples</h2>
-            <p className="mt-2 max-w-2xl text-base-content/70">
-              Movie scenes from the dataset that contain the {category.name}{" "}
-              class. Shuffle to discover different scenes.
-            </p>
-          </div>
-          {canShuffle ? (
-            <button type="button" className="btn" onClick={shuffle}>
-              Shuffle
-            </button>
-          ) : null}
-        </div>
-        {roboflowPage && total !== null ? (
-          <p className="mt-3 text-sm text-base-content/70">
-            Showing {roboflowPage.offset + 1}–
-            {Math.min(roboflowPage.offset + images.length, total)} of {total}{" "}
-            dataset images
-          </p>
-        ) : null}
-        <RoboflowImages images={images} className={category.name} />
-      </section>
+      <div role="tablist" className="tabs tabs-box mt-8">
+        <button
+          type="button"
+          role="tab"
+          className={tab === "scenes" ? "tab tab-active" : "tab"}
+          onClick={() => setTab("scenes")}
+        >
+          Movie scenes
+        </button>
+        <button
+          type="button"
+          role="tab"
+          className={tab === "detector" ? "tab tab-active" : "tab"}
+          onClick={() => setTab("detector")}
+        >
+          Detector
+        </button>
+      </div>
 
-      {frames.length === 0 ? (
-        <div role="status" className="alert mt-6">
-          <span>
-            No annotated frames are available for {category.name} yet. When the
-            detector publishes them, each frame will show its bounding boxes and
-            confidence scores.
-          </span>
-        </div>
+      {tab === "scenes" ? (
+        <section className="mt-6">
+          <MovieScenes foodName={category.name} category={scenes} />
+        </section>
       ) : (
-        <ul className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {frames.map((frame) => (
-            <li key={frame.id} className="card bg-base-200">
-              <div className="card-body">
-                <h2 className="card-title">{foodNameFromFile(frame.id)}</h2>
-                <AnnotatedFrame
-                  image={frame.image}
-                  alt={`${category.name} detection frame ${foodNameFromFile(frame.id)}`}
-                  detections={frame.detections}
-                />
+        <>
+          <section className="mt-8">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className="text-2xl font-semibold">Roboflow examples</h2>
+                <p className="mt-2 max-w-2xl text-base-content/70">
+                  Dataset images that contain the {category.name} class.
+                  Shuffle to discover different images.
+                </p>
               </div>
-            </li>
-          ))}
-        </ul>
+              {canShuffle ? (
+                <button type="button" className="btn" onClick={shuffle}>
+                  Shuffle
+                </button>
+              ) : null}
+            </div>
+            {roboflowPage && total !== null ? (
+              <p className="mt-3 text-sm text-base-content/70">
+                Showing {roboflowPage.offset + 1}–
+                {Math.min(roboflowPage.offset + images.length, total)} of{" "}
+                {total} dataset images
+              </p>
+            ) : null}
+            <RoboflowImages images={images} className={category.name} />
+          </section>
+
+          {frames.length === 0 ? (
+            <div role="status" className="alert mt-6">
+              <span>
+                No annotated frames are available for {category.name} yet. When
+                the detector publishes them, each frame will show its bounding
+                boxes and confidence scores.
+              </span>
+            </div>
+          ) : (
+            <ul className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
+              {frames.map((frame) => (
+                <li key={frame.id} className="card bg-base-200">
+                  <div className="card-body">
+                    <h2 className="card-title">
+                      {foodNameFromFile(frame.id)}
+                    </h2>
+                    <AnnotatedFrame
+                      image={frame.image}
+                      alt={`${category.name} detection frame ${foodNameFromFile(frame.id)}`}
+                      detections={frame.detections}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
     </main>
   );
