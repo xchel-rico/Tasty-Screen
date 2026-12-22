@@ -128,3 +128,29 @@ Join to visual facts through the frame's scene, category and method keys.
 | `w` | NUMERIC | Bounding box width |
 | `h` | NUMERIC | Bounding box height |
 | `batch_id` | TEXT | Visual processing batch |
+
+## web_category_frames — serving model
+
+Built by dbt from `frame_detection`, `frame`, `dim_scene`, `dim_movie`,
+`dim_food_category` and the current row of `dim_detection_method`. One row per
+detection; frames without detections are left out. The `publish_site` task
+turns it into the JSON files the website reads (`examples/website/README.md`).
+
+| Column | Type | Description |
+|---|---|---|
+| `detection_id` | TEXT | Detection (FK → frame_detection) |
+| `frame_id` | TEXT | Frame, used as the stable `id` on the website |
+| `category_slug` | TEXT | Category name with spaces as hyphens (`hot dog` → `hot-dog`) |
+| `category_name` | TEXT | Category name from the seed |
+| `is_beverage` | BOOLEAN | From the seed |
+| `movie`, `year` | TEXT, INTEGER | Movie title and release year |
+| `clip_link` | TEXT | YouTube clip |
+| `timestamp_sec` | NUMERIC | Second of the clip |
+| `image_path` | TEXT | Path of the frame in bronze |
+| `image_sha256` | TEXT | Checksum of the image |
+| `image_key` | TEXT | Key in the website bucket, `frames/<sha256>.jpg`; named by content so a frame is uploaded once |
+| `width`, `height` | INTEGER | Image size in pixels |
+| `confidence` | NUMERIC | Detector confidence, rounded to 3 decimals |
+| `box_x`, `box_y` | NUMERIC | Upper-left corner as a fraction of the image (0–1) |
+| `box_width`, `box_height` | NUMERIC | Box size as a fraction of the image (0–1) |
+| `model_version` | TEXT | Detector version that produced the box |
