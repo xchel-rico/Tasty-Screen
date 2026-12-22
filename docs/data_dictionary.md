@@ -107,6 +107,8 @@ uses integer identity keys instead. Frame files remain on the filesystem.
 | `timestamp_sec` | NUMERIC | Second where the frame appears in the clip |
 | `image_path` | TEXT | Local image path |
 | `image_sha256` | TEXT | Checksum of image contents |
+| `width` | INTEGER | Image width in pixels |
+| `height` | INTEGER | Image height in pixels |
 
 ## frame_detection — Type 1
 

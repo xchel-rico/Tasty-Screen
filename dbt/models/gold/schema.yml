@@ -92,6 +92,12 @@ models:
         data_tests: [not_null]
       - name: image_sha256
         data_tests: [not_null]
+      - name: width
+        description: Image width in pixels, from the detector output.
+        data_tests: [not_null]
+      - name: height
+        description: Image height in pixels, from the detector output.
+        data_tests: [not_null]
 
   - name: frame_detection
     description: Individual category detections and pixel bounding boxes for each frame and detector version.
