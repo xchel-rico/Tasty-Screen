@@ -5,6 +5,7 @@ examples/website/README.md:
 
     frames/<sha256>.jpg         each frame with at least one detection
     categories/<slug>.json      the frames of one category, with their boxes
+    movies.json                 each movie with its categories and frames
     index.json                  the 11 categories with their counts
 
 If WEB_BUCKET is set, the files go to that S3-compatible bucket (Cloudflare R2).
@@ -99,6 +100,11 @@ def upload_frames(target, rows):
     return len(frames), uploaded
 
 
+def youtube_at(clip_link, seconds):
+    """Link that opens the clip at the second of the frame (YouTube's t parameter)."""
+    return f"{clip_link}{'&' if '?' in clip_link else '?'}t={int(seconds)}s"
+
+
 def category_frames(target, rows):
     """Groups the boxes of one category by frame, in the shape of categories/<slug>.json."""
     frames = {}
@@ -109,6 +115,7 @@ def category_frames(target, rows):
             'width': row['width'], 'height': row['height'],
             'movie': row['movie'], 'year': row['year'], 'clip_link': row['clip_link'],
             'timestamp_sec': float(row['timestamp_sec']),
+            'youtube_link': youtube_at(row['clip_link'], row['timestamp_sec']),
             'detections': [],
         })
         frame['detections'].append({
@@ -117,6 +124,38 @@ def category_frames(target, rows):
             'width': float(row['box_width']), 'height': float(row['box_height']),
         })
     return list(frames.values())
+
+
+def movie_entries(target, rows, slugs):
+    """One entry per movie for movies.json: its categories and its frames, without boxes."""
+    movies = {}
+    for row in rows:
+        movie = movies.setdefault((row['movie'], row['year']), {
+            'movie': row['movie'], 'year': row['year'], 'frames': {}})
+        frame = movie['frames'].setdefault(row['frame_id'], {
+            'id': row['frame_id'],
+            'image': target.base_url + row['image_key'],
+            'clip_link': row['clip_link'],
+            'timestamp_sec': float(row['timestamp_sec']),
+            'youtube_link': youtube_at(row['clip_link'], row['timestamp_sec']),
+            'categories': set(),
+        })
+        frame['categories'].add(row['category_slug'])
+    result = []
+    for movie in movies.values():
+        frames = sorted(movie['frames'].values(), key=lambda f: (f['clip_link'], f['timestamp_sec']))
+        for frame in frames:
+            frame['categories'] = [s for s in slugs if s in frame['categories']]  # seed order
+        counts = {s: sum(s in f['categories'] for f in frames) for s in slugs}
+        result.append({
+            'movie': movie['movie'], 'year': movie['year'],
+            'frames': len(frames),
+            'clips': len({f['clip_link'] for f in frames}),
+            'categories': [{'slug': s, 'frames': n} for s, n in counts.items() if n],
+            'frame_list': frames,
+        })
+    # most frames first; ties by title so the file does not change between runs
+    return sorted(result, key=lambda m: (-m['frames'], m['movie'], m['year'] or 0))
 
 
 def to_json(data):
@@ -148,6 +187,10 @@ def main():
             {'sample': sample, **info, 'updated_at': updated_at, 'frames': frames}), 'application/json')
         index.append({**info, 'frames': len(frames),
                       'movies': len({(f['movie'], f['year']) for f in frames})})
+    slugs = [name.replace(' ', '-') for name, _ in categories]
+    movies = movie_entries(target, rows, slugs)
+    target.put('movies.json', to_json(
+        {'sample': sample, 'updated_at': updated_at, 'movies': movies}), 'application/json')
     model_versions = sorted({row['model_version'] for row in rows})
     target.put('index.json', to_json({
         'sample': sample, 'updated_at': updated_at,
