@@ -45,3 +45,18 @@ For browsing by movie. `sample`, `updated_at` and `movies[]`, with the movies th
 | `frames`, `clips` | How many published frames and distinct clips it has |
 | `categories[]` | `slug` and number of `frames` of each category found in the movie, in seed order |
 | `frame_list[]` | `id`, `image`, `clip_link`, `timestamp_sec`, `youtube_link` and `categories` (slugs) of each frame. The boxes are in the category files, under the same `id` |
+
+## `stats.json`
+
+The answers to the business questions, computed from gold with the queries of `sql/03_business_queries.sql` (`pipeline/site_stats.py`). Same shape as the `research.json` of the `/research` page. There is no example file here; the real one is in the bucket.
+
+| Field | Meaning |
+|---|---|
+| `stats` | `food_categories`, `scenes_analysed`, `movies_analysed`, `frames_analysed` (all frames the detector looked at), `annotated_frames` (frames with at least one box), `mentions_found`, `described_found` |
+| `answers.q1` | `category`, `appearances`: categories shown on screen most often |
+| `answers.q2` | `food`, `mentions`: top 20 foods mentioned in dialogue |
+| `answers.q3` | `movie`, `clip_title`, `category`, `foods_mentioned[]`: scenes where a category is both mentioned and shown |
+| `answers.q4` | `genre`, `scenes`, `references`, `refs_per_100_scenes`: food references per 100 scenes by genre |
+| `answers.q5` | `category`, `genres[]`: genres where each category appears |
+| `answers.q6` | `movie`, `year`, `genre`, `references`, `foods`, `categories`, `scenes`: top 10 movies by food references |
+| `answers.q7` | `kind` (`beverage` or `solid food`), `appearances` |
