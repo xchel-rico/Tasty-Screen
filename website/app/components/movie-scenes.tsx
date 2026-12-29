@@ -4,6 +4,7 @@ import { formatConfidence } from "~/lib/food-categories";
 import type { SiteCategoryFrames, SiteFrame } from "~/lib/site-data";
 
 const PAGE_SIZE = 24;
+const MIN_CONFIDENCE = 0.6;
 
 function formatTimestamp(seconds: number | null) {
   if (seconds === null || seconds < 0) return null;
@@ -40,7 +41,15 @@ export function MovieScenes({
   const [order, setOrder] = useState<SiteFrame[] | null>(null);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
-  const frames = category?.frames ?? [];
+  const frames = useMemo(
+    () =>
+      (category?.frames ?? []).filter((frame) =>
+        frame.detections.some(
+          (detection) => detection.confidence >= MIN_CONFIDENCE,
+        ),
+      ),
+    [category],
+  );
   const decades = useMemo(() => {
     const set = new Set(
       frames.map((frame) => decadeOf(frame.year)).filter(Boolean) as string[],
@@ -122,8 +131,9 @@ export function MovieScenes({
     return (
       <div role="status" className="alert mt-6">
         <span>
-          No movie scenes are published for {foodName} yet. When the pipeline
-          publishes them, each scene will show its movie, year and clip link.
+          {(category?.frames.length ?? 0) === 0
+            ? `No movie scenes are published for ${foodName} yet. When the pipeline publishes them, each scene will show its movie, year and clip link.`
+            : `No ${foodName} scenes meet the ${Math.round(MIN_CONFIDENCE * 100)}% confidence threshold.`}
         </span>
       </div>
     );
@@ -134,7 +144,8 @@ export function MovieScenes({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <p className="text-sm text-base-content/70">
           {frames.length} {frames.length === 1 ? "frame" : "frames"} from{" "}
-          {movieCount} {movieCount === 1 ? "movie" : "movies"}
+          {movieCount} {movieCount === 1 ? "movie" : "movies"} ·{" "}
+          {Math.round(MIN_CONFIDENCE * 100)}%+ confidence
           {category.updatedAt
             ? ` · updated ${new Date(category.updatedAt).toLocaleDateString()}`
             : ""}
@@ -213,7 +224,11 @@ export function MovieScenes({
                         className="h-full w-full object-cover transition-transform group-hover:scale-105"
                         loading="lazy"
                       />
-                      {frame.detections.map((detection, index) => (
+                      {frame.detections
+                        .filter(
+                          (detection) => detection.confidence >= MIN_CONFIDENCE,
+                        )
+                        .map((detection, index) => (
                         <div
                           key={`${frame.id}-${index}`}
                           className="pointer-events-none absolute border-2 border-amber-400 bg-amber-400/15"
