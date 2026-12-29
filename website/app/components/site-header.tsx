@@ -13,7 +13,9 @@ export function SiteHeader() {
           <Link to="/research" className="text-sm text-base-content/70 hover:text-base-content">
             Research
           </Link>
-          <span className="text-sm text-base-content/70">Food categories</span>
+          <Link to="/" className="text-sm text-base-content/70 hover:text-base-content">
+            Food categories
+          </Link>
         </nav>
       </div>
     </header>
