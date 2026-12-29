@@ -6,6 +6,7 @@ examples/website/README.md:
     frames/<sha256>.jpg         each frame with at least one detection
     categories/<slug>.json      the frames of one category, with their boxes
     movies.json                 each movie with its categories and frames
+    stats.json                  answers to Q1-Q7 and summary counts (pipeline/site_stats.py)
     index.json                  the 11 categories with their counts
 
 If WEB_BUCKET is set, the files go to that S3-compatible bucket (Cloudflare R2).
@@ -24,6 +25,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from pipeline.common import connect
+from pipeline.site_stats import load_stats
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCAL_OUT = ROOT / 'data/web'
@@ -191,6 +193,10 @@ def main():
     movies = movie_entries(target, rows, slugs)
     target.put('movies.json', to_json(
         {'sample': sample, 'updated_at': updated_at, 'movies': movies}), 'application/json')
+    with connect() as conn:
+        stats, answers = load_stats(conn)
+    target.put('stats.json', to_json({'sample': sample, 'updated_at': updated_at,
+                                      'stats': stats, 'answers': answers}), 'application/json')
     model_versions = sorted({row['model_version'] for row in rows})
     target.put('index.json', to_json({
         'sample': sample, 'updated_at': updated_at,
