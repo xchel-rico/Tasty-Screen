@@ -13,12 +13,22 @@ export type SiteIndex = {
   categories: SiteIndexCategory[];
 };
 
+export type SiteMovieFrame = {
+  id: string;
+  image: string;
+  clipLink: string | null;
+  youtubeLink: string | null;
+  timestampSec: number | null;
+  categories: string[];
+};
+
 export type SiteMovie = {
   movie: string;
   year: number | null;
   frames: number;
   clips: number;
   categories: { slug: string; frames: number }[];
+  frameList: SiteMovieFrame[];
 };
 
 export type SiteMovies = {
@@ -118,6 +128,8 @@ export type ResearchAnswers = {
   q6: Q6Row[];
   q7: Q7Row[];
 };
+
+export const MIN_FRAME_CONFIDENCE = 0.6;
 
 export type SiteStats = {
   sample: boolean;

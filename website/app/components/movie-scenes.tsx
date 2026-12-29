@@ -1,10 +1,14 @@
 import { useMemo, useState } from "react";
 
 import { formatConfidence } from "~/lib/food-categories";
-import type { SiteCategoryFrames, SiteFrame } from "~/lib/site-data";
+import {
+  MIN_FRAME_CONFIDENCE,
+  type SiteCategoryFrames,
+  type SiteFrame,
+} from "~/lib/site-data";
 
 const PAGE_SIZE = 24;
-const MIN_CONFIDENCE = 0.6;
+const MIN_CONFIDENCE = MIN_FRAME_CONFIDENCE;
 
 function formatTimestamp(seconds: number | null) {
   if (seconds === null || seconds < 0) return null;

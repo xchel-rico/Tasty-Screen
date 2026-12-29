@@ -10,11 +10,14 @@ export function SiteHeader() {
       </div>
       <div className="navbar-end">
         <nav className="flex items-center gap-4">
-          <Link to="/research" className="text-sm text-base-content/70 hover:text-base-content">
-            Research
-          </Link>
           <Link to="/" className="text-sm text-base-content/70 hover:text-base-content">
             Food categories
+          </Link>
+          <Link to="/movies" className="text-sm text-base-content/70 hover:text-base-content">
+            Movies
+          </Link>
+          <Link to="/research" className="text-sm text-base-content/70 hover:text-base-content">
+            Research
           </Link>
         </nav>
       </div>

@@ -80,6 +80,29 @@ export async function fetchSiteMovies(): Promise<SiteMovies | null> {
             return slug ? [{ slug, frames: numberValue(item.frames) }] : [];
           })
         : [];
+      const frameList = Array.isArray(entry.frame_list)
+        ? entry.frame_list.flatMap((item) => {
+            if (!isRecord(item)) return [];
+            const id = stringValue(item.id);
+            const image = stringValue(item.image);
+            if (!id || !image) return [];
+            return [
+              {
+                id,
+                image,
+                clipLink: stringValue(item.clip_link),
+                youtubeLink: stringValue(item.youtube_link),
+                timestampSec: numberValue(item.timestamp_sec) || null,
+                categories: Array.isArray(item.categories)
+                  ? item.categories.flatMap((slug) => {
+                      const value = stringValue(slug);
+                      return value ? [value] : [];
+                    })
+                  : [],
+              },
+            ];
+          })
+        : [];
       return [
         {
           movie,
@@ -87,6 +110,7 @@ export async function fetchSiteMovies(): Promise<SiteMovies | null> {
           frames: numberValue(entry.frames),
           clips: numberValue(entry.clips),
           categories,
+          frameList,
         },
       ];
     }),
