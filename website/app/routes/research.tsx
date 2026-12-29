@@ -1,7 +1,6 @@
 import { Link } from "react-router";
 
 import type { Route } from "./+types/research";
-import researchData from "~/data/research.json";
 import { websiteSlugFor, type SiteStats } from "~/lib/site-data";
 import { fetchSiteStats } from "~/lib/site-data.server";
 
@@ -15,25 +14,8 @@ export function meta({}: Route.MetaArgs) {
   ];
 }
 
-type SampleJson = {
-  generated_at: string;
-  sample: boolean;
-  stats: Record<string, number>;
-  answers: SiteStats["answers"];
-};
-
-const sampleJson = researchData as unknown as SampleJson;
-
-const sampleFallback: SiteStats = {
-  sample: sampleJson.sample,
-  updatedAt: sampleJson.generated_at,
-  stats: sampleJson.stats,
-  answers: sampleJson.answers,
-};
-
 export async function loader() {
-  const siteStats = await fetchSiteStats();
-  return { data: siteStats ?? sampleFallback, live: siteStats !== null };
+  return { data: await fetchSiteStats() };
 }
 
 function categoryLabel(value: string) {
@@ -91,29 +73,16 @@ function BarList({
 function QuestionCard({
   question,
   takeaway,
-  source,
   children,
 }: {
   question: string;
   takeaway: string;
-  source: "live" | "sample";
   children: React.ReactNode;
 }) {
   return (
     <section className="card mb-6 break-inside-avoid bg-base-200">
       <div className="card-body">
-        <div className="flex items-start justify-between gap-2">
-          <h2 className="card-title text-lg">{question}</h2>
-          <span
-            className={
-              source === "live"
-                ? "badge badge-sm badge-primary"
-                : "badge badge-sm badge-ghost"
-            }
-          >
-            {source === "live" ? "pipeline data" : "sample"}
-          </span>
-        </div>
+        <h2 className="card-title text-lg">{question}</h2>
         <p className="text-sm text-base-content/70">{takeaway}</p>
         {children}
       </div>
@@ -122,7 +91,21 @@ function QuestionCard({
 }
 
 export default function ResearchPage({ loaderData }: Route.ComponentProps) {
-  const { data, live } = loaderData;
+  const { data } = loaderData;
+
+  if (!data) {
+    return (
+      <main className="mx-auto w-full max-w-6xl px-4 py-8">
+        <h1 className="text-3xl font-semibold">Food in cinema: findings</h1>
+        <div role="status" className="alert mt-6">
+          <span>
+            Research stats are unavailable right now. Try again later.
+          </span>
+        </div>
+      </main>
+    );
+  }
+
   const { stats, answers } = data;
 
   const q1Top = answers.q1[0];
@@ -145,8 +128,6 @@ export default function ResearchPage({ loaderData }: Route.ComponentProps) {
     ["Scene descriptions", stats.described_found],
   ];
 
-  const source = live ? "live" : "sample";
-
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8">
       <h1 className="text-3xl font-semibold">Food in cinema: findings</h1>
@@ -155,24 +136,15 @@ export default function ResearchPage({ loaderData }: Route.ComponentProps) {
         in dialogue across the movie clips we analyse.
       </p>
 
-      {live ? (
-        <div role="status" className="alert mt-6">
-          <span>
-            Answers come from the published pipeline stats
-            {data.updatedAt
-              ? `, updated ${new Date(data.updatedAt).toLocaleDateString()}`
-              : ""}
-            {data.sample ? " — still a sample run" : ""}.
-          </span>
-        </div>
-      ) : (
-        <div role="status" className="alert mt-6">
-          <span>
-            These answers are computed from the bundled sample dataset. Numbers
-            will refresh once the pipeline stats are reachable.
-          </span>
-        </div>
-      )}
+      <div role="status" className="alert mt-6">
+        <span>
+          Answers come from the published pipeline stats
+          {data.updatedAt
+            ? `, updated ${new Date(data.updatedAt).toLocaleDateString()}`
+            : ""}
+          {data.sample ? " — still a sample run" : ""}.
+        </span>
+      </div>
 
       <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
         {statCards.map(([label, value]) => (
@@ -190,7 +162,6 @@ export default function ResearchPage({ loaderData }: Route.ComponentProps) {
       <div className="mt-8 columns-1 gap-6 lg:columns-2">
         <QuestionCard
           question="Q1. Which food categories are shown on screen most often?"
-          source={source}
           takeaway={`${q1Top ? categoryLabel(q1Top.category) : "—"} leads with ${q1Top?.appearances ?? 0} on-screen appearances.`}
         >
           <BarList
@@ -204,7 +175,6 @@ export default function ResearchPage({ loaderData }: Route.ComponentProps) {
 
         <QuestionCard
           question="Q2. Which foods are mentioned most often in dialogue?"
-          source={source}
           takeaway={`${q2Top?.food ?? "—"} is mentioned ${q2Top?.mentions ?? 0} times, more than any other food.`}
         >
           <BarList
@@ -217,7 +187,6 @@ export default function ResearchPage({ loaderData }: Route.ComponentProps) {
 
         <QuestionCard
           question="Q3. In which scenes is the same food both mentioned and shown?"
-          source={source}
           takeaway={
             answers.q3.length === 0
               ? "No scene has the same food category both mentioned and shown."
@@ -264,7 +233,6 @@ export default function ResearchPage({ loaderData }: Route.ComponentProps) {
 
         <QuestionCard
           question="Q4. Which genres have the highest food reference rate per 100 scenes?"
-          source={source}
           takeaway={`${q4Top?.genre ?? "—"} leads with ${q4Top?.refs_per_100_scenes ?? 0} food references per 100 scenes.`}
         >
           <BarList
@@ -278,7 +246,6 @@ export default function ResearchPage({ loaderData }: Route.ComponentProps) {
 
         <QuestionCard
           question="Q5. Which food categories appear across the widest range of genres?"
-          source={source}
           takeaway={`${q5Top ? categoryLabel(q5Top.category) : "—"} appears in ${q5Top?.genres.length ?? 0} different genres.`}
         >
           <BarList
@@ -292,7 +259,6 @@ export default function ResearchPage({ loaderData }: Route.ComponentProps) {
 
         <QuestionCard
           question="Q6. Which movies feature the highest number of food references?"
-          source={source}
           takeaway={`${q6Top?.movie ?? "—"} tops the list with ${q6Top?.references ?? 0} food references.`}
         >
           <BarList
@@ -305,7 +271,6 @@ export default function ResearchPage({ loaderData }: Route.ComponentProps) {
 
         <QuestionCard
           question="Q7. Are beverages shown more often than solid food?"
-          source={source}
           takeaway={
             beverage > solid
               ? `Yes — beverages appear ${beverage} times vs ${solid} for solid food.`
