@@ -3,6 +3,8 @@ import type {
   LiveQ6Row,
   LiveQ7Row,
   LiveResearch,
+  SiteCategoryFrames,
+  SiteFrame,
   SiteIndex,
   SiteMovies,
 } from "./site-data";
@@ -89,6 +91,84 @@ export async function fetchSiteMovies(): Promise<SiteMovies | null> {
           categories,
         },
       ];
+    }),
+  };
+}
+
+function parseDetection(value: unknown) {
+  if (!isRecord(value)) return null;
+  const label = stringValue(value.label);
+  if (!label) return null;
+  return {
+    label,
+    confidence: numberValue(value.confidence),
+    x: numberValue(value.x),
+    y: numberValue(value.y),
+    width: numberValue(value.width),
+    height: numberValue(value.height),
+  };
+}
+
+function parseFrame(value: unknown): SiteFrame | null {
+  if (!isRecord(value)) return null;
+  const id = stringValue(value.id);
+  const image = stringValue(value.image);
+  const movie = stringValue(value.movie);
+  if (!id || !image || !movie) return null;
+
+  return {
+    id,
+    image,
+    width: typeof value.width === "number" ? value.width : null,
+    height: typeof value.height === "number" ? value.height : null,
+    movie,
+    year: typeof value.year === "number" ? value.year : null,
+    clipLink: stringValue(value.clip_link),
+    youtubeLink: stringValue(value.youtube_link),
+    timestampSec: numberValue(value.timestamp_sec) || null,
+    detections: Array.isArray(value.detections)
+      ? value.detections.flatMap((d) => {
+          const parsed = parseDetection(d);
+          return parsed ? [parsed] : [];
+        })
+      : [],
+  };
+}
+
+const PUBLISHED_SLUG_BY_SLUG: Record<string, string> = {
+  alcoholic: "alcoholic-drink",
+  burger: "burger-sandwich",
+  cake: "cake-dessert",
+  fruit: "fruit",
+  hot_dog: "hot-dog",
+  hot_drink: "hot-drink",
+  other_food: "other-food",
+  pizza: "pizza",
+  salad: "salad-vegetables",
+  soft_drink: "soft-drink-bottle",
+  soup: "soup",
+};
+
+export function publishedSlugFor(slug: string) {
+  return PUBLISHED_SLUG_BY_SLUG[slug] ?? slug.replaceAll("_", "-");
+}
+
+export async function fetchSiteCategory(
+  slug: string,
+): Promise<SiteCategoryFrames | null> {
+  if (!/^[a-z0-9-]+$/i.test(slug)) return null;
+  const raw = await fetchJson(`categories/${slug}.json`);
+  if (!isRecord(raw) || !Array.isArray(raw.frames)) return null;
+
+  return {
+    slug: stringValue(raw.slug) ?? slug,
+    name: stringValue(raw.name) ?? slug,
+    isBeverage: raw.is_beverage === true,
+    sample: raw.sample === true,
+    updatedAt: stringValue(raw.updated_at),
+    frames: raw.frames.flatMap((frame) => {
+      const parsed = parseFrame(frame);
+      return parsed ? [parsed] : [];
     }),
   };
 }

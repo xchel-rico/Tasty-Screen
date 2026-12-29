@@ -10,6 +10,8 @@ import {
 } from "~/lib/food-categories.server";
 import { IMAGE_LIMIT } from "~/lib/food-categories";
 import { listRoboflowImages } from "~/lib/food-images.server";
+import { fetchSiteCategory, publishedSlugFor } from "~/lib/site-data.server";
+import { MovieScenes } from "~/components/movie-scenes";
 
 export function meta({ loaderData }: Route.MetaArgs) {
   const name = loaderData?.category.name ?? "Food category";
@@ -52,20 +54,22 @@ export async function loader({ params, request }: Route.LoaderArgs) {
       ? randomRoboflowPage(category.slug)
       : listRoboflowImages(category.slug, IMAGE_LIMIT, offset);
 
-  const [frames, roboflowPage] = await Promise.all([
+  const [frames, roboflowPage, siteCategory] = await Promise.all([
     listDetectedFrames(category.slug),
     roboflowPromise,
+    fetchSiteCategory(publishedSlugFor(category.slug)),
   ]);
 
   return {
     category,
     frames,
     roboflowPage,
+    siteCategory,
   };
 }
 
 export default function CategoryPage({ loaderData }: Route.ComponentProps) {
-  const { category, frames, roboflowPage } = loaderData;
+  const { category, frames, roboflowPage, siteCategory } = loaderData;
   const navigate = useNavigate();
   const images = roboflowPage?.results ?? [];
   const total = roboflowPage?.total ?? null;
@@ -94,9 +98,17 @@ export default function CategoryPage({ loaderData }: Route.ComponentProps) {
 
       <h1 className="mt-4 text-3xl font-semibold">{category.name}</h1>
       <p className="mt-2 max-w-2xl text-base-content/70">
-        Annotated frames where the detector found {category.name}. Each box is
-        a detection, labeled with the model class and its confidence score.
+        Movie scenes where {category.name} appears, followed by the detector's
+        own output: dataset images and annotated frames with bounding boxes and
+        confidence scores.
       </p>
+
+      <section className="mt-8">
+        <h2 className="text-2xl font-semibold">Movie scenes</h2>
+        <div className="mt-4">
+          <MovieScenes foodName={category.name} category={siteCategory} />
+        </div>
+      </section>
 
       <section className="mt-8">
         <div className="flex flex-wrap items-end justify-between gap-3">

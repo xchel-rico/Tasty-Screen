@@ -27,6 +27,37 @@ export type SiteMovies = {
   movies: SiteMovie[];
 };
 
+export type SiteFrameDetection = {
+  label: string;
+  confidence: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+export type SiteFrame = {
+  id: string;
+  image: string;
+  width: number | null;
+  height: number | null;
+  movie: string;
+  year: number | null;
+  clipLink: string | null;
+  youtubeLink: string | null;
+  timestampSec: number | null;
+  detections: SiteFrameDetection[];
+};
+
+export type SiteCategoryFrames = {
+  slug: string;
+  name: string;
+  isBeverage: boolean;
+  sample: boolean;
+  updatedAt: string | null;
+  frames: SiteFrame[];
+};
+
 export type LiveQ1Row = { category: string; appearances: number };
 export type LiveQ6Row = {
   movie: string;
