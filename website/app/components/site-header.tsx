@@ -42,24 +42,63 @@ export function SiteHeader() {
       </div>
       <div className="navbar-end">
         <nav className="flex items-center gap-4">
-          <Link
-            to="/"
-            className="text-sm text-base-content/70 hover:text-base-content"
-          >
-            Food categories
-          </Link>
-          <Link
-            to="/movies"
-            className="text-sm text-base-content/70 hover:text-base-content"
-          >
-            Movies
-          </Link>
-          <Link
-            to="/research"
-            className="text-sm text-base-content/70 hover:text-base-content"
-          >
-            Research
-          </Link>
+          <div className="hidden items-center gap-4 sm:flex">
+            <Link
+              to="/"
+              className="text-sm text-base-content/70 hover:text-base-content"
+            >
+              Food categories
+            </Link>
+            <Link
+              to="/movies"
+              className="text-sm text-base-content/70 hover:text-base-content"
+            >
+              Movies
+            </Link>
+            <Link
+              to="/research"
+              className="text-sm text-base-content/70 hover:text-base-content"
+            >
+              Research
+            </Link>
+          </div>
+          <details className="dropdown dropdown-end sm:hidden">
+            <summary className="btn btn-ghost btn-sm" aria-label="Open menu">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-5 w-5"
+              >
+                <line x1="4" x2="20" y1="6" y2="6" />
+                <line x1="4" x2="20" y1="12" y2="12" />
+                <line x1="4" x2="20" y1="18" y2="18" />
+              </svg>
+            </summary>
+            <ul
+              className="menu dropdown-content card mt-2 w-48 gap-1 bg-base-200 p-2 shadow-lg"
+              onClick={(event) => {
+                if ((event.target as HTMLElement).closest("a")) {
+                  const details = event.currentTarget.closest("details");
+                  if (details) details.open = false;
+                }
+              }}
+            >
+              <li>
+                <Link to="/">Food categories</Link>
+              </li>
+              <li>
+                <Link to="/movies">Movies</Link>
+              </li>
+              <li>
+                <Link to="/research">Research</Link>
+              </li>
+            </ul>
+          </details>
           <details className="dropdown dropdown-end">
             <summary className="btn btn-ghost btn-sm" aria-label="Change theme">
               <svg
