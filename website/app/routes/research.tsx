@@ -1,5 +1,10 @@
 import type { Route } from "./+types/research";
 import researchData from "~/data/research.json";
+import {
+  buildLiveResearch,
+  fetchSiteIndex,
+  fetchSiteMovies,
+} from "~/lib/site-data.server";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -11,14 +16,49 @@ export function meta({}: Route.MetaArgs) {
   ];
 }
 
-type AnswerRow = Record<string, string | number | string[] | null>;
-
-const data = researchData as unknown as {
+type SampleData = {
   generated_at: string;
   sample: boolean;
   stats: Record<string, number>;
-  answers: Record<"q1" | "q2" | "q3" | "q4" | "q5" | "q6" | "q7", AnswerRow[]>;
+  answers: {
+    q1: { category: string; appearances: number }[];
+    q2: { food: string; mentions: number }[];
+    q3: {
+      movie: string;
+      clip_title: string | null;
+      category: string;
+      foods_mentioned: string[];
+    }[];
+    q4: {
+      genre: string;
+      scenes: number;
+      references: number;
+      refs_per_100_scenes: number;
+    }[];
+    q5: { category: string; genres: string[] }[];
+    q6: {
+      movie: string;
+      year: number;
+      genre: string | null;
+      references: number;
+      foods: number;
+      categories: number;
+      scenes: number;
+    }[];
+    q7: { kind: string; appearances: number }[];
+  };
 };
+
+const sample = researchData as unknown as SampleData;
+
+export async function loader() {
+  const [index, movies] = await Promise.all([
+    fetchSiteIndex(),
+    fetchSiteMovies(),
+  ]);
+  const live = index && movies ? buildLiveResearch(index, movies) : null;
+  return { live, sample };
+}
 
 function categoryLabel(slug: string) {
   return slug
@@ -64,16 +104,29 @@ function BarList({
 function QuestionCard({
   question,
   takeaway,
+  source,
   children,
 }: {
   question: string;
   takeaway: string;
+  source: "live" | "sample";
   children: React.ReactNode;
 }) {
   return (
     <section className="card bg-base-200">
       <div className="card-body">
-        <h2 className="card-title text-lg">{question}</h2>
+        <div className="flex items-start justify-between gap-2">
+          <h2 className="card-title text-lg">{question}</h2>
+          <span
+            className={
+              source === "live"
+                ? "badge badge-sm badge-primary"
+                : "badge badge-sm badge-ghost"
+            }
+          >
+            {source === "live" ? "pipeline data" : "sample"}
+          </span>
+        </div>
         <p className="text-sm text-base-content/70">{takeaway}</p>
         {children}
       </div>
@@ -81,37 +134,69 @@ function QuestionCard({
   );
 }
 
-export default function ResearchPage() {
-  const { stats, answers } = data;
+export default function ResearchPage({ loaderData }: Route.ComponentProps) {
+  const { live, sample: sampleJson } = loaderData;
+  const { stats, answers } = sampleJson;
 
-  const q1 = answers.q1 as { category: string; appearances: number }[];
-  const q2 = answers.q2 as { food: string; mentions: number }[];
-  const q3 = answers.q3 as {
-    movie: string;
-    clip_title: string | null;
-    category: string;
-    foods_mentioned: string[];
-  }[];
-  const q4 = answers.q4 as {
-    genre: string;
-    scenes: number;
-    references: number;
-    refs_per_100_scenes: number;
-  }[];
-  const q5 = answers.q5 as { category: string; genres: string[] }[];
-  const q6 = answers.q6 as {
-    movie: string;
-    year: number;
-    genre: string | null;
-    references: number;
-    foods: number;
-    categories: number;
-    scenes: number;
-  }[];
-  const q7 = answers.q7 as { kind: string; appearances: number }[];
+  const q1Sample = answers.q1;
+  const q2 = answers.q2;
+  const q3 = answers.q3;
+  const q4 = answers.q4;
+  const q5 = answers.q5;
+  const q6Sample = answers.q6;
+  const q7Sample = answers.q7;
 
-  const solid = q7.find((row) => row.kind === "solid food")?.appearances ?? 0;
-  const beverage = q7.find((row) => row.kind === "beverage")?.appearances ?? 0;
+  const q1Rows = live
+    ? live.q1.map((row) => ({
+        label: categoryLabel(row.category),
+        value: row.appearances,
+      }))
+    : q1Sample.map((row) => ({
+        label: categoryLabel(row.category),
+        value: row.appearances,
+      }));
+  const q1Top = live?.q1[0] ?? q1Sample[0];
+
+  const q6Rows = live
+    ? live.q6.map((row) => ({
+        label: `${row.movie}${row.year ? ` (${row.year})` : ""}`,
+        value: row.references,
+      }))
+    : q6Sample.map((row) => ({
+        label: `${row.movie} (${row.year})`,
+        value: row.references,
+      }));
+  const q6Top = live?.q6[0] ?? q6Sample[0];
+
+  const q7Rows = live
+    ? live.q7.map((row) => ({
+        label: row.kind === "beverage" ? "Beverages" : "Solid food",
+        value: row.appearances,
+      }))
+    : [
+        { label: "Solid food", value: q7Sample.find((r) => r.kind === "solid food")?.appearances ?? 0 },
+        { label: "Beverages", value: q7Sample.find((r) => r.kind === "beverage")?.appearances ?? 0 },
+      ];
+  const beverage = q7Rows.find((row) => row.label === "Beverages")?.value ?? 0;
+  const solid = q7Rows.find((row) => row.label === "Solid food")?.value ?? 0;
+
+  const statCards: [string, number][] = live
+    ? [
+        ["Food categories", live.stats.categories],
+        ["Frames analysed", live.stats.frames],
+        ["Movies", live.stats.movies],
+        ["Clips", live.stats.clips],
+        ["Mentions found (sample)", stats.mentions_found],
+        ["Scene descriptions (sample)", stats.described_found],
+      ]
+    : [
+        ["Food categories", stats.food_categories],
+        ["Scenes analysed", stats.scenes_analysed],
+        ["Movies analysed", stats.movies_analysed],
+        ["Annotated frames", stats.annotated_frames],
+        ["Mentions found", stats.mentions_found],
+        ["Scene descriptions", stats.described_found],
+      ];
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8">
@@ -121,7 +206,20 @@ export default function ResearchPage() {
         in dialogue across the movie clips we analyse.
       </p>
 
-      {data.sample ? (
+      {live ? (
+        <div role="status" className="alert mt-6">
+          <span>
+            Detector answers (Q1, Q6, Q7) come from the published pipeline data
+            {live.updatedAt
+              ? `, updated ${new Date(live.updatedAt).toLocaleDateString()}`
+              : ""}
+            {live.modelVersion ? ` (model ${live.modelVersion})` : ""}
+            {live.sample ? " — still a sample run" : ""}. Dialogue answers
+            (Q2–Q5) still use the local sample until mention stats are
+            published.
+          </span>
+        </div>
+      ) : (
         <div role="status" className="alert mt-6">
           <span>
             These answers are computed from the sample dataset (CinePile
@@ -129,21 +227,14 @@ export default function ResearchPage() {
             weekly pipeline publishes the full warehouse tables.
           </span>
         </div>
-      ) : null}
+      )}
 
       <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-        {[
-          ["Food categories", stats.food_categories],
-          ["Scenes analysed", stats.scenes_analysed],
-          ["Movies analysed", stats.movies_analysed],
-          ["Annotated frames", stats.annotated_frames],
-          ["Mentions found", stats.mentions_found],
-          ["Scene descriptions", stats.described_found],
-        ].map(([label, value]) => (
+        {statCards.map(([label, value]) => (
           <div key={label} className="card bg-base-200">
             <div className="card-body p-4">
               <p className="text-2xl font-semibold tabular-nums">
-                {formatCount(value as number)}
+                {formatCount(value)}
               </p>
               <p className="text-sm text-base-content/70">{label}</p>
             </div>
@@ -154,18 +245,15 @@ export default function ResearchPage() {
       <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <QuestionCard
           question="Q1. Which food categories are shown on screen most often?"
-          takeaway={`${categoryLabel(q1[0]?.category ?? "")} leads with ${q1[0]?.appearances ?? 0} on-screen appearances.`}
+          source={live ? "live" : "sample"}
+          takeaway={`${q1Top ? categoryLabel(q1Top.category) : "—"} leads with ${q1Top?.appearances ?? 0} detected frames.`}
         >
-          <BarList
-            rows={q1.map((row) => ({
-              label: categoryLabel(row.category),
-              value: row.appearances,
-            }))}
-          />
+          <BarList rows={q1Rows} />
         </QuestionCard>
 
         <QuestionCard
           question="Q2. Which foods are mentioned most often in dialogue?"
+          source="sample"
           takeaway={`${q2[0]?.food ?? "—"} is mentioned ${q2[0]?.mentions ?? 0} times, more than any other food.`}
         >
           <BarList
@@ -175,6 +263,7 @@ export default function ResearchPage() {
 
         <QuestionCard
           question="Q3. In which scenes is the same food both mentioned and shown?"
+          source="sample"
           takeaway={
             q3.length === 0
               ? "No scene in the sample has the same food category both mentioned and shown."
@@ -214,6 +303,7 @@ export default function ResearchPage() {
 
         <QuestionCard
           question="Q4. Which genres have the highest food reference rate per 100 scenes?"
+          source="sample"
           takeaway={`${q4[0]?.genre ?? "—"} leads with ${q4[0]?.refs_per_100_scenes ?? 0} food references per 100 scenes.`}
         >
           <BarList
@@ -227,6 +317,7 @@ export default function ResearchPage() {
 
         <QuestionCard
           question="Q5. Which food categories appear across the widest range of genres?"
+          source="sample"
           takeaway={`${categoryLabel(q5[0]?.category ?? "")} appears in ${q5[0]?.genres.length ?? 0} different genres.`}
         >
           <BarList
@@ -239,30 +330,26 @@ export default function ResearchPage() {
 
         <QuestionCard
           question="Q6. Which movies feature the highest number of food references?"
-          takeaway={`${q6[0]?.movie ?? "—"} tops the list with ${q6[0]?.references ?? 0} food references.`}
+          source={live ? "live" : "sample"}
+          takeaway={
+            live
+              ? `${q6Top?.movie ?? "—"} has the most frames with food detections (${q6Top?.references ?? 0}).`
+              : `${q6Top?.movie ?? "—"} tops the list with ${q6Top?.references ?? 0} food references.`
+          }
         >
-          <BarList
-            rows={q6.map((row) => ({
-              label: `${row.movie} (${row.year})`,
-              value: row.references,
-            }))}
-          />
+          <BarList rows={q6Rows} />
         </QuestionCard>
 
         <QuestionCard
           question="Q7. Are beverages shown more often than solid food?"
+          source={live ? "live" : "sample"}
           takeaway={
             beverage > solid
               ? `Yes — beverages appear ${beverage} times vs ${solid} for solid food.`
               : `No — solid food appears ${solid} times vs ${beverage} for beverages.`
           }
         >
-          <BarList
-            rows={[
-              { label: "Solid food", value: solid },
-              { label: "Beverages", value: beverage },
-            ]}
-          />
+          <BarList rows={q7Rows} />
         </QuestionCard>
       </div>
     </main>
