@@ -10,7 +10,8 @@ import {
 } from "~/lib/food-categories.server";
 import { IMAGE_LIMIT } from "~/lib/food-categories";
 import { listRoboflowImages } from "~/lib/food-images.server";
-import { fetchSiteCategory, publishedSlugFor } from "~/lib/site-data.server";
+import { publishedSlugFor } from "~/lib/site-data";
+import { fetchSiteCategory } from "~/lib/site-data.server";
 import { MovieScenes } from "~/components/movie-scenes";
 
 export function meta({ loaderData }: Route.MetaArgs) {

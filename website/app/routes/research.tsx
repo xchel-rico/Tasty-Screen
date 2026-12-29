@@ -1,5 +1,8 @@
+import { Link } from "react-router";
+
 import type { Route } from "./+types/research";
 import researchData from "~/data/research.json";
+import { websiteSlugFor } from "~/lib/site-data";
 import {
   buildLiveResearch,
   fetchSiteIndex,
@@ -75,7 +78,7 @@ function BarList({
   rows,
   format = String,
 }: {
-  rows: { label: string; value: number }[];
+  rows: { label: string; value: number; href?: string }[];
   format?: (value: number) => string;
 }) {
   const max = Math.max(...rows.map((row) => row.value), 1);
@@ -84,7 +87,13 @@ function BarList({
       {rows.map((row) => (
         <li key={row.label} className="flex items-center gap-3">
           <span className="w-36 shrink-0 truncate text-sm sm:w-48">
-            {row.label}
+            {row.href ? (
+              <Link to={row.href} className="link link-hover">
+                {row.label}
+              </Link>
+            ) : (
+              row.label
+            )}
           </span>
           <div className="h-4 min-w-0 flex-1 rounded bg-base-300">
             <div
@@ -146,15 +155,11 @@ export default function ResearchPage({ loaderData }: Route.ComponentProps) {
   const q6Sample = answers.q6;
   const q7Sample = answers.q7;
 
-  const q1Rows = live
-    ? live.q1.map((row) => ({
-        label: categoryLabel(row.category),
-        value: row.appearances,
-      }))
-    : q1Sample.map((row) => ({
-        label: categoryLabel(row.category),
-        value: row.appearances,
-      }));
+  const q1Rows = (live?.q1 ?? q1Sample).map((row) => ({
+    label: categoryLabel(row.category),
+    value: row.appearances,
+    href: `/categories/${websiteSlugFor(row.category)}`,
+  }));
   const q1Top = live?.q1[0] ?? q1Sample[0];
 
   const q6Rows = live
@@ -291,7 +296,14 @@ export default function ResearchPage({ loaderData }: Route.ComponentProps) {
                           </span>
                         ) : null}
                       </td>
-                      <td>{categoryLabel(row.category)}</td>
+                      <td>
+                        <Link
+                          to={`/categories/${websiteSlugFor(row.category)}`}
+                          className="link link-hover"
+                        >
+                          {categoryLabel(row.category)}
+                        </Link>
+                      </td>
                       <td>{row.foods_mentioned.join(", ")}</td>
                     </tr>
                   ))}
@@ -324,6 +336,7 @@ export default function ResearchPage({ loaderData }: Route.ComponentProps) {
             rows={q5.map((row) => ({
               label: categoryLabel(row.category),
               value: row.genres.length,
+              href: `/categories/${websiteSlugFor(row.category)}`,
             }))}
           />
         </QuestionCard>

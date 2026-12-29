@@ -58,6 +58,31 @@ export type SiteCategoryFrames = {
   frames: SiteFrame[];
 };
 
+const PUBLISHED_SLUG_BY_SLUG: Record<string, string> = {
+  alcoholic: "alcoholic-drink",
+  burger: "burger-sandwich",
+  cake: "cake-dessert",
+  fruit: "fruit",
+  hot_dog: "hot-dog",
+  hot_drink: "hot-drink",
+  other_food: "other-food",
+  pizza: "pizza",
+  salad: "salad-vegetables",
+  soft_drink: "soft-drink-bottle",
+  soup: "soup",
+};
+
+export function publishedSlugFor(slug: string) {
+  return PUBLISHED_SLUG_BY_SLUG[slug] ?? slug.replaceAll("_", "-");
+}
+
+export function websiteSlugFor(publishedSlug: string) {
+  const entry = Object.entries(PUBLISHED_SLUG_BY_SLUG).find(
+    ([, value]) => value === publishedSlug,
+  );
+  return entry?.[0] ?? publishedSlug.replaceAll("-", "_");
+}
+
 export type LiveQ1Row = { category: string; appearances: number };
 export type LiveQ6Row = {
   movie: string;

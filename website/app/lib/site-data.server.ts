@@ -135,24 +135,6 @@ function parseFrame(value: unknown): SiteFrame | null {
   };
 }
 
-const PUBLISHED_SLUG_BY_SLUG: Record<string, string> = {
-  alcoholic: "alcoholic-drink",
-  burger: "burger-sandwich",
-  cake: "cake-dessert",
-  fruit: "fruit",
-  hot_dog: "hot-dog",
-  hot_drink: "hot-drink",
-  other_food: "other-food",
-  pizza: "pizza",
-  salad: "salad-vegetables",
-  soft_drink: "soft-drink-bottle",
-  soup: "soup",
-};
-
-export function publishedSlugFor(slug: string) {
-  return PUBLISHED_SLUG_BY_SLUG[slug] ?? slug.replaceAll("_", "-");
-}
-
 export async function fetchSiteCategory(
   slug: string,
 ): Promise<SiteCategoryFrames | null> {

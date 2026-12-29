@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router";
 
 import type { Route } from "./+types/home";
 import { listFoodCategories } from "~/lib/food-categories.server";
+import { fetchSiteIndex, fetchSiteMovies } from "~/lib/site-data.server";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -15,7 +16,12 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export async function loader() {
-  return { categories: await listFoodCategories() };
+  const [categories, siteIndex, siteMovies] = await Promise.all([
+    listFoodCategories(),
+    fetchSiteIndex(),
+    fetchSiteMovies(),
+  ]);
+  return { categories, siteIndex, siteMovies };
 }
 
 export default function Home({ loaderData }: Route.ComponentProps) {
@@ -68,6 +74,40 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           Surprise me
         </button>
       </div>
+
+      {loaderData.siteIndex && loaderData.siteMovies ? (
+        <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
+          {[
+            [
+              "Food categories",
+              loaderData.siteIndex.categories.length.toLocaleString("en-US"),
+            ],
+            [
+              "Frames analysed",
+              loaderData.siteIndex.categories
+                .reduce((sum, category) => sum + category.frames, 0)
+                .toLocaleString("en-US"),
+            ],
+            [
+              "Movies",
+              loaderData.siteMovies.movies.length.toLocaleString("en-US"),
+            ],
+            [
+              "Clips",
+              loaderData.siteMovies.movies
+                .reduce((sum, movie) => sum + movie.clips, 0)
+                .toLocaleString("en-US"),
+            ],
+          ].map(([label, value]) => (
+            <div key={label} className="card bg-base-200">
+              <div className="card-body p-4">
+                <p className="text-2xl font-semibold tabular-nums">{value}</p>
+                <p className="text-sm text-base-content/70">{label}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : null}
 
       <p className="mt-4 text-sm text-base-content/70">
         {categories.length} {categories.length === 1 ? "category" : "categories"}

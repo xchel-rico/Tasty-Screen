@@ -75,7 +75,50 @@ export function MovieScenes({
     setVisibleCount(PAGE_SIZE);
   }
 
-  if (!category || frames.length === 0) {
+  const movieCount = new Set(frames.map((frame) => frame.movie)).size;
+
+  const decadeCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const frame of frames) {
+      const decade = decadeOf(frame.year);
+      if (decade) counts.set(decade, (counts.get(decade) ?? 0) + 1);
+    }
+    return counts;
+  }, [frames]);
+  const peakDecade = [...decadeCounts.entries()].sort((a, b) => b[1] - a[1])[0];
+
+  const movieFrameCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const frame of frames) {
+      counts.set(frame.movie, (counts.get(frame.movie) ?? 0) + 1);
+    }
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  }, [frames]);
+  const topMovies = movieFrameCounts.slice(0, 3);
+
+  const confidenceValues = frames.flatMap((frame) =>
+    frame.detections.map((detection) => detection.confidence),
+  );
+  const avgConfidence = confidenceValues.length
+    ? Math.round(
+        (confidenceValues.reduce((sum, value) => sum + value, 0) /
+          confidenceValues.length) *
+          100,
+      )
+    : null;
+
+  if (!category) {
+    return (
+      <div role="status" className="alert mt-6">
+        <span>
+          Movie scene data for {foodName} is unavailable right now. Try again
+          later.
+        </span>
+      </div>
+    );
+  }
+
+  if (frames.length === 0) {
     return (
       <div role="status" className="alert mt-6">
         <span>
@@ -85,8 +128,6 @@ export function MovieScenes({
       </div>
     );
   }
-
-  const movieCount = new Set(frames.map((frame) => frame.movie)).size;
 
   return (
     <div>
@@ -124,6 +165,27 @@ export function MovieScenes({
         </div>
       </div>
 
+      <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm text-base-content/70">
+        {peakDecade ? (
+          <div className="flex gap-1">
+            <dt className="font-medium text-base-content">Peak decade:</dt>
+            <dd>{peakDecade[0]}</dd>
+          </div>
+        ) : null}
+        {topMovies.length > 0 ? (
+          <div className="flex gap-1">
+            <dt className="font-medium text-base-content">Top movies:</dt>
+            <dd>{topMovies.map(([movie, count]) => `${movie} (${count})`).join(", ")}</dd>
+          </div>
+        ) : null}
+        {avgConfidence !== null ? (
+          <div className="flex gap-1">
+            <dt className="font-medium text-base-content">Avg confidence:</dt>
+            <dd>{avgConfidence}%</dd>
+          </div>
+        ) : null}
+      </dl>
+
       {visible.length === 0 ? (
         <div role="status" className="alert mt-6">
           <span>No scenes from the {decade}.</span>
@@ -151,6 +213,18 @@ export function MovieScenes({
                         className="h-full w-full object-cover transition-transform group-hover:scale-105"
                         loading="lazy"
                       />
+                      {frame.detections.map((detection, index) => (
+                        <div
+                          key={`${frame.id}-${index}`}
+                          className="pointer-events-none absolute border-2 border-amber-400 bg-amber-400/15"
+                          style={{
+                            left: `${detection.x * 100}%`,
+                            top: `${detection.y * 100}%`,
+                            width: `${detection.width * 100}%`,
+                            height: `${detection.height * 100}%`,
+                          }}
+                        />
+                      ))}
                       <div className="absolute inset-0 flex flex-col justify-end gap-1 bg-gradient-to-t from-black/80 via-black/30 to-transparent p-3 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                         <p className="text-sm font-medium text-white">
                           Watch clip ↗
