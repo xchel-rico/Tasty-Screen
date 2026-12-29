@@ -1,12 +1,10 @@
 import type {
-  LiveQ1Row,
-  LiveQ6Row,
-  LiveQ7Row,
-  LiveResearch,
+  ResearchAnswers,
   SiteCategoryFrames,
   SiteFrame,
   SiteIndex,
   SiteMovies,
+  SiteStats,
 } from "./site-data";
 
 const DEFAULT_DATA_URL =
@@ -155,51 +153,24 @@ export async function fetchSiteCategory(
   };
 }
 
-export function buildLiveResearch(
-  index: SiteIndex,
-  movies: SiteMovies,
-): LiveResearch {
-  const q1: LiveQ1Row[] = [...index.categories]
-    .sort((a, b) => b.frames - a.frames)
-    .map((category) => ({
-      category: category.slug,
-      appearances: category.frames,
-    }));
+const ANSWER_KEYS = ["q1", "q2", "q3", "q4", "q5", "q6", "q7"] as const;
 
-  const q6: LiveQ6Row[] = [...movies.movies]
-    .sort((a, b) => b.frames - a.frames || a.movie.localeCompare(b.movie))
-    .slice(0, 10)
-    .map((movie) => ({
-      movie: movie.movie,
-      year: movie.year,
-      references: movie.frames,
-      scenes: movie.clips,
-      categories: movie.categories.length,
-    }));
-
-  const beverageFrames = index.categories
-    .filter((category) => category.isBeverage)
-    .reduce((sum, category) => sum + category.frames, 0);
-  const solidFrames = index.categories
-    .filter((category) => !category.isBeverage)
-    .reduce((sum, category) => sum + category.frames, 0);
-  const q7: LiveQ7Row[] = [
-    { kind: "solid food", appearances: solidFrames },
-    { kind: "beverage", appearances: beverageFrames },
-  ].sort((a, b) => b.appearances - a.appearances);
+export async function fetchSiteStats(): Promise<SiteStats | null> {
+  const raw = await fetchJson("stats.json");
+  if (!isRecord(raw) || !isRecord(raw.stats) || !isRecord(raw.answers)) {
+    return null;
+  }
+  const answers = raw.answers as Record<string, unknown>;
+  if (!ANSWER_KEYS.every((key) => Array.isArray(answers[key]))) return null;
 
   return {
-    sample: index.sample || movies.sample,
-    updatedAt: index.updatedAt ?? movies.updatedAt,
-    modelVersion: index.modelVersion,
-    stats: {
-      categories: index.categories.length,
-      frames: index.categories.reduce((sum, c) => sum + c.frames, 0),
-      movies: movies.movies.length,
-      clips: movies.movies.reduce((sum, m) => sum + m.clips, 0),
-    },
-    q1,
-    q6,
-    q7,
+    sample: raw.sample === true,
+    updatedAt: stringValue(raw.updated_at),
+    stats: Object.fromEntries(
+      Object.entries(raw.stats).flatMap(([key, value]) =>
+        typeof value === "number" && Number.isFinite(value) ? [[key, value]] : [],
+      ),
+    ),
+    answers: answers as unknown as ResearchAnswers,
   };
 }

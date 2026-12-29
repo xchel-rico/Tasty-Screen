@@ -83,27 +83,45 @@ export function websiteSlugFor(publishedSlug: string) {
   return entry?.[0] ?? publishedSlug.replaceAll("-", "_");
 }
 
-export type LiveQ1Row = { category: string; appearances: number };
-export type LiveQ6Row = {
+export type Q1Row = { category: string; appearances: number };
+export type Q2Row = { food: string; mentions: number };
+export type Q3Row = {
+  movie: string;
+  clip_title: string | null;
+  category: string;
+  foods_mentioned: string[];
+};
+export type Q4Row = {
+  genre: string;
+  scenes: number;
+  references: number;
+  refs_per_100_scenes: number;
+};
+export type Q5Row = { category: string; genres: string[] };
+export type Q6Row = {
   movie: string;
   year: number | null;
+  genre: string | null;
   references: number;
-  scenes: number;
+  foods: number;
   categories: number;
+  scenes: number;
 };
-export type LiveQ7Row = { kind: string; appearances: number };
+export type Q7Row = { kind: string; appearances: number };
 
-export type LiveResearch = {
+export type ResearchAnswers = {
+  q1: Q1Row[];
+  q2: Q2Row[];
+  q3: Q3Row[];
+  q4: Q4Row[];
+  q5: Q5Row[];
+  q6: Q6Row[];
+  q7: Q7Row[];
+};
+
+export type SiteStats = {
   sample: boolean;
   updatedAt: string | null;
-  modelVersion: string | null;
-  stats: {
-    categories: number;
-    frames: number;
-    movies: number;
-    clips: number;
-  };
-  q1: LiveQ1Row[];
-  q6: LiveQ6Row[];
-  q7: LiveQ7Row[];
+  stats: Record<string, number>;
+  answers: ResearchAnswers;
 };
