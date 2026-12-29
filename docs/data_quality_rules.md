@@ -72,6 +72,34 @@ The search does not understand context, so MENTION can count a bit more than the
 
 Running the same batch again loads the same clips and replaces its rows.
 
+## V. Food in images (`pipeline/ingest_visual.py`, `pipeline/visual_silver.py`, `stg_visual_frames.sql`, `stg_visual_refs.sql`)
+
+| Code | Rule | If it fails |
+|---|---|---|
+| V1 | The list of frames (`data/bronze/frame_manifests/<batch_id>.json`) is optional. Without it, the visual step is skipped and the rest of the pipeline continues. | |
+| V2 | The list is a nonempty JSON array. Each frame is an existing image in `data/bronze/images/`, written as a project-relative path, with a clip link of at most 255 characters and a time of 0 seconds or more. No frame appears twice. | stop |
+| V3 | Every clip in the list must already be in the CinePile bronze rows of the same mode. | stop |
+| V4 | The model is `vision/models/weights.pt`. If it is missing, or the model or an image changes while the detector runs (sha256), the step fails. | stop |
+| V5 | Boxes below the confidence threshold are not kept. The threshold is 0.40 by default (`VISUAL_CONFIDENCE`). | |
+| V6 | Each model class maps to one of the 11 categories of the seed. | stop |
+| V7 | Each box is inside the image, with finite coordinates and a confidence between 0 and 1. | stop |
+| V8 | Frames with no detection are kept in `frame`. They are not facts, but they show where the detector looked. | |
+| V9 | For each clip and model version, only the latest batch is used, so a list must contain all the frames of the clips it includes. Running the same batch again replaces its results. | |
+| V10 | A category counts once per frame, even with several boxes. Frames of the same category at most 3 seconds apart are one occurrence (`occurrence_count`). | |
+| V11 | Visual facts point to a category, not to a USDA food (`food_key` is NULL). | stop (visual facts test) |
+| V12 | No frame or detection of an accepted clip is lost between silver and gold. Frames of rejected clips (`silver.rejected_clips`) do not reach gold. | stop (coverage test) |
+| V13 | The raw detector output and the validated output are both kept in `bronze.visual_batches`. | |
+
+## P. Website (`web_category_frames.sql`, `pipeline/publish_site.py`)
+
+| Code | Rule | If it fails |
+|---|---|---|
+| P1 | Only detections of the current visual method are published. Frames with no detection are not published. | |
+| P2 | Boxes are fractions of the image (0–1, top-left corner) and stay inside it. | stop (dbt test) |
+| P3 | Before uploading a frame, its sha256 must match the one in gold. | stop |
+| P4 | A frame is named by its sha256 (`frames/<sha256>.jpg`), so it is uploaded only once. The JSON files are written after the images, so the website never points to a missing image. | |
+| P5 | The 11 categories always have their file, even with no frames. | |
+
 ## W. Star schema (`dbt/models/gold/`)
 
 | Code | Rule | If it fails |
