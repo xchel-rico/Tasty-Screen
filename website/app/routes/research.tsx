@@ -100,7 +100,7 @@ function QuestionCard({
   children: React.ReactNode;
 }) {
   return (
-    <section className="card bg-base-200">
+    <section className="card mb-6 break-inside-avoid bg-base-200">
       <div className="card-body">
         <div className="flex items-start justify-between gap-2">
           <h2 className="card-title text-lg">{question}</h2>
@@ -187,7 +187,7 @@ export default function ResearchPage({ loaderData }: Route.ComponentProps) {
         ))}
       </div>
 
-      <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="mt-8 columns-1 gap-6 lg:columns-2">
         <QuestionCard
           question="Q1. Which food categories are shown on screen most often?"
           source={source}
