@@ -55,7 +55,7 @@ The central table is `fact_food_reference`, with five dimensions:
 
 Text tells us the exact food ("beer"), but the detector only knows the category ("alcoholic drink"). That is why visual rows have `food_key` NULL, while every row has a `food_category_key`. If the same food appears several times at the same grain, the row stores it in `occurrence_count`. Detection methods are versioned, so when the text matcher or the model changes we can still tell which version produced each result.
 
-Gold also has two detail tables for the visual evidence: `frame` (one row per extracted frame) and `frame_detection` (one row per bounding box). `fact_food_reference` is built from them. Several boxes of the same category in one frame count once, and positive frames less than three seconds apart are counted as the same appearance (rule `presence3s-v1`). This is an approximation, not object tracking. All columns are described in the [data dictionary](docs/data_dictionary.md).
+Gold also has two detail tables for the visual evidence: `frame` (one row per extracted frame) and `frame_detection` (one row per bounding box). `fact_food_reference` is built from them. Several boxes of the same category in one frame count once, and positive frames at most three seconds apart are counted as the same appearance (rule `presence3s-v1`). This is an approximation, not object tracking. All columns are described in the [data dictionary](docs/data_dictionary.md).
 
 ### Serving layer
 
@@ -160,7 +160,7 @@ Q1, Q3 and Q7 use the `VISUAL` evidence, so they are empty until the detector ha
 
 These are the results of `sql/03_business_queries.sql` after a run with `mode = sample`, including the visual step on the sample frames.
 
-**Q1 (top):** the food categories with the most appearances on screen. Pizza, soup and bottled soft drinks are the most visible (the model recognized a lot of more pizza that there's on screen)
+**Q1 (top):** the food categories with the most appearances on screen. Pizza, soup and bottled soft drinks are the most visible. The model detects more pizza than there really is on screen, so the pizza count is too high.
 **Q2 (bottom):** the canonical foods most mentioned in the subtitles. Cake, pie and soup come first.
 
 ![Q1 and Q2 results](docs/queries1.jpeg)
@@ -201,8 +201,9 @@ These are the results of `sql/03_business_queries.sql` after a run with `mode = 
 
 ## Project status
 
-- **Done:** the weekly Airflow DAG with text and visual evidence, the offline sample, the business queries and the getting started notebook.
-- **To do:** download the clips and extract the frames automatically inside the DAG.
+- **Done:** the weekly Airflow DAG with text and visual evidence, the offline sample, the business queries, the getting started notebook and the publication of the website data to a public Cloudflare R2 bucket (379 boxes in 214 frames on the sample run; a second run uploads no image again).
+- **Manual step:** downloading the clips and extracting the frames is not yet a task of the DAG. It runs on our own machine, because YouTube blocks downloads from data-centre addresses; section 7 of the [notebook](getting_started.ipynb) shows how to do it.
+- **Known limitations:** the confidence threshold (0.40) was not tuned on the validation set, and the detector sees more pizza than there really is (see Q1). The rarest classes (burger, hot dog, salad, soup) have few training examples, and the three drink classes are often confused with each other.
 
 ## Data sources
 
@@ -220,6 +221,6 @@ The detector checkpoint is not in Git. Download `weights.pt` (122 MB) from [Goog
 
 | Member | Contribution |
 |---|---|
-| Xchel RICO VILLA | 40% |
-| Bao Huy TRAN | 40% |
-| Mohamad CHEHAB | 20% |
+| Xchel RICO VILLA | 34% |
+| Bao Huy TRAN | 33% |
+| Mohamad CHEHAB | 33% |
