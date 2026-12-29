@@ -129,7 +129,7 @@ export type ResearchAnswers = {
   q7: Q7Row[];
 };
 
-export const MIN_FRAME_CONFIDENCE = 0.6;
+export const MIN_FRAME_CONFIDENCE = 0.4;
 
 export type SiteStats = {
   sample: boolean;
