@@ -78,8 +78,9 @@ def weekly_pipeline():
     visual = ingest_step("ingest_visual")
     silver = dbt_step("dbt_silver", ["resource_type:seed", "path:models/silver"])
     gold = dbt_step("dbt_gold", ["path:models/gold"])
+    publish = ingest_step("publish_site")  # website files, from gold.web_category_frames
     bronze[0] >> visual
-    [bronze[1], visual] >> silver >> gold
+    [bronze[1], visual] >> silver >> gold >> publish
 
 
 weekly_pipeline()

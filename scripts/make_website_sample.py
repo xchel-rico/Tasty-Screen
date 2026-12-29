@@ -80,16 +80,40 @@ def write_json(path, data):
 def main():
     rng = random.Random(42)
     clips = load_food_clips()
-    index = []
+    index, all_frames = [], []
     for category in load_categories():
         frames = [] if category['slug'] == EMPTY_CATEGORY else make_frames(rng, category, clips)
+        for frame in frames:
+            frame['youtube_link'] = f"{frame['clip_link']}&t={frame['timestamp_sec']}s"
+            all_frames.append((category['slug'], frame))
         write_json(OUT / 'categories' / f"{category['slug']}.json",
                    {'sample': True, **category, 'updated_at': UPDATED_AT, 'frames': frames})
         index.append({**category, 'frames': len(frames),
                       'movies': len({(frame['movie'], frame['year']) for frame in frames})})
     write_json(OUT / 'index.json', {'sample': True, 'updated_at': UPDATED_AT,
                                     'model_version': 'sample', 'categories': index})
+    write_json(OUT / 'movies.json', {'sample': True, 'updated_at': UPDATED_AT,
+                                     'movies': make_movies(all_frames, [c['slug'] for c in index])})
     print(f'Wrote {len(index)} categories to {OUT.relative_to(ROOT)}')
+
+
+def make_movies(all_frames, slugs):
+    """Same shape as movies.json from publish_site: each movie with its frames, without boxes."""
+    movies = {}
+    for slug, frame in all_frames:
+        movie = movies.setdefault((frame['movie'], frame['year']), {})
+        entry = movie.setdefault(frame['id'], {
+            key: frame[key] for key in ('id', 'image', 'clip_link', 'timestamp_sec', 'youtube_link')})
+        entry.setdefault('categories', []).append(slug)
+    result = []
+    for (title, year), frames in movies.items():
+        frames = sorted(frames.values(), key=lambda f: (f['clip_link'], f['timestamp_sec']))
+        counts = {s: sum(s in f['categories'] for f in frames) for s in slugs}
+        result.append({'movie': title, 'year': year, 'frames': len(frames),
+                       'clips': len({f['clip_link'] for f in frames}),
+                       'categories': [{'slug': s, 'frames': n} for s, n in counts.items() if n],
+                       'frame_list': frames})
+    return sorted(result, key=lambda m: (-m['frames'], m['movie'], m['year']))
 
 
 if __name__ == '__main__':

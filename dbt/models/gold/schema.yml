@@ -92,6 +92,12 @@ models:
         data_tests: [not_null]
       - name: image_sha256
         data_tests: [not_null]
+      - name: width
+        description: Image width in pixels, from the detector output.
+        data_tests: [not_null]
+      - name: height
+        description: Image height in pixels, from the detector output.
+        data_tests: [not_null]
 
   - name: frame_detection
     description: Individual category detections and pixel bounding boxes for each frame and detector version.
@@ -185,3 +191,39 @@ models:
 
   - name: current_food_references
     description: Serving view with the fact rows of current method versions plus food and method names.
+
+  - name: web_category_frames
+    description: >
+      Serving model for the website. Grain: one detection of the current visual method.
+      publish_site turns it into index.json and categories/<slug>.json.
+      Boxes are fractions of the image (0-1, top-left corner).
+    columns:
+      - name: detection_id
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('frame_detection')
+                field: detection_id
+      - name: frame_id
+        data_tests: [not_null]
+      - name: category_slug
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [alcoholic-drink, burger-sandwich, cake-dessert, fruit, hot-dog, hot-drink,
+                         other-food, pizza, salad-vegetables, soft-drink-bottle, soup]
+      - name: movie
+        data_tests: [not_null]
+      - name: clip_link
+        data_tests: [not_null]
+      - name: image_key
+        data_tests: [not_null]
+      - name: width
+        data_tests: [not_null]
+      - name: height
+        data_tests: [not_null]
+      - name: confidence
+        data_tests: [not_null]

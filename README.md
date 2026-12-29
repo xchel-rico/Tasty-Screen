@@ -55,7 +55,17 @@ The central table is `fact_food_reference`, with five dimensions:
 
 Text tells us the exact food ("beer"), but the detector only knows the category ("alcoholic drink"). That is why visual rows have `food_key` NULL, while every row has a `food_category_key`. If the same food appears several times at the same grain, the row stores it in `occurrence_count`. Detection methods are versioned, so when the text matcher or the model changes we can still tell which version produced each result.
 
-Gold also has two detail tables for the visual evidence: `frame` (one row per extracted frame) and `frame_detection` (one row per bounding box). `fact_food_reference` is built from them. Several boxes of the same category in one frame count once, and positive frames less than three seconds apart are counted as the same appearance (rule `presence3s-v1`). This is an approximation, not object tracking. All columns are described in the [data dictionary](docs/data_dictionary.md).
+Gold also has two detail tables for the visual evidence: `frame` (one row per extracted frame) and `frame_detection` (one row per bounding box). `fact_food_reference` is built from them. Several boxes of the same category in one frame count once, and positive frames at most three seconds apart are counted as the same appearance (rule `presence3s-v1`). This is an approximation, not object tracking. All columns are described in the [data dictionary](docs/data_dictionary.md).
+
+### Serving layer
+
+`web_category_frames` is not part of the star schema. It is the table the website reads from: one row per box found by the current detector version, with the frame, its category, the movie, the clip and the box. It only joins tables that are already in gold (`frame_detection`, `frame`, `dim_scene`, `dim_movie`, `dim_food_category` and `dim_detection_method`). It adds three things:
+
+- a URL-friendly category name (`hot dog` → `hot-dog`),
+- the box as a fraction of the image (0 to 1), so the page can draw it at any size,
+- the name of the image file in the website bucket (`frames/<sha256>.jpg`). The name comes from the image content, so the same image is never uploaded twice.
+
+Frames without food are left out. dbt tests check the table before anything is published: every box has to fit inside its image and every category has to be one of the 11 known ones. The files the website reads are described in [examples/website/README.md](examples/website/README.md).
 
 ## Weekly pipeline
 
@@ -65,7 +75,8 @@ The `weekly_pipeline` DAG (`airflow/dags/weekly_pipeline.py`) runs once a week. 
 
 - **Bronze (Python):** `ingest_cinepile` and `ingest_usda` load the two sources. `ingest_visual` runs the detector if frames were prepared for this batch, and saves the result in `bronze.visual_batches`. `bronze.ingestion_log` keeps track of the loaded files.
 - **Silver (dbt):** `dbt_silver` loads the seeds (food dictionary, aliases, categories) and builds the cleaned models. Rejected clips end up in `silver.rejected_clips`.
-- **Gold (dbt):** `dbt_gold` builds the star schema, the frame tables and the view `gold.current_food_references`.
+- **Gold (dbt):** `dbt_gold` builds the star schema, the frame tables, the view `gold.current_food_references` and the website table `gold.web_category_frames`.
+- **Website:** `publish_site` reads `gold.web_category_frames` and writes the files the website reads: the frames with food and the JSON files described in [examples/website/README.md](examples/website/README.md). With `WEB_BUCKET` set it uploads them to the cloud bucket; without it, it writes them to `data/web/`. A frame that is already there is not uploaded again.
 
 Both dbt tasks run `dbt build`, which runs the tests together with the models (`unique`, `not_null`, `relationships`, `accepted_values` and our own tests in `dbt/tests/`). If a test fails, the DAG stops. The cleaning rules are listed in [docs/data_quality_rules.md](docs/data_quality_rules.md), and [`tests/`](tests/README.md) has some extra Python tests.
 
@@ -104,6 +115,9 @@ Everything is set in `.env`, which you copy from [`.env.example`](.env.example).
 | `LOCAL_UID`, `LOCAL_GID` | `1000` | On Linux/WSL, the output of `id -u` and `id -g`, so files written by the containers belong to you |
 | `HF_TOKEN` | empty | Hugging Face token, only needed for `mode = full` |
 | `VISUAL_CONFIDENCE` | `0.40` | Minimum confidence for a detection; restart Airflow after changing it |
+| `WEB_BUCKET` | empty | Bucket for the website files. Empty: `publish_site` writes them to `data/web/` |
+| `WEB_PUBLIC_URL` | empty | Public address of that bucket; the image links in the JSON start with it |
+| `S3_ENDPOINT_URL`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | empty | Endpoint and keys of the S3-compatible storage (Cloudflare R2) |
 
 Compose starts four containers: `python` (for running scripts and dbt by hand), `postgres` (the warehouse), `airflow`, and `airflow-postgres` (Airflow's own database). Ports are only open on localhost. Changing a password in `.env` does not change it in a database that already exists.
 
@@ -146,7 +160,7 @@ Q1, Q3 and Q7 use the `VISUAL` evidence, so they are empty until the detector ha
 
 These are the results of `sql/03_business_queries.sql` after a run with `mode = sample`, including the visual step on the sample frames.
 
-**Q1 (top):** the food categories with the most appearances on screen. Pizza, soup and bottled soft drinks are the most visible (the model recognized a lot of more pizza that there's on screen)
+**Q1 (top):** the food categories with the most appearances on screen. Pizza, soup and bottled soft drinks are the most visible. The model detects more pizza than there really is on screen, so the pizza count is too high.
 **Q2 (bottom):** the canonical foods most mentioned in the subtitles. Cake, pie and soup come first.
 
 ![Q1 and Q2 results](docs/queries1.jpeg)
@@ -187,8 +201,9 @@ These are the results of `sql/03_business_queries.sql` after a run with `mode = 
 
 ## Project status
 
-- **Done:** the weekly Airflow DAG with text and visual evidence, the offline sample, the business queries and the getting started notebook.
-- **To do:** download the clips and extract the frames automatically inside the DAG.
+- **Done:** the weekly Airflow DAG with text and visual evidence, the offline sample, the business queries, the getting started notebook and the publication of the website data to a public Cloudflare R2 bucket (379 boxes in 214 frames on the sample run; a second run uploads no image again).
+- **Manual step:** downloading the clips and extracting the frames is not yet a task of the DAG. It runs on our own machine, because YouTube blocks downloads from data-centre addresses; section 7 of the [notebook](getting_started.ipynb) shows how to do it.
+- **Known limitations:** the confidence threshold (0.40) was not tuned on the validation set, and the detector sees more pizza than there really is (see Q1). The rarest classes (burger, hot dog, salad, soup) have few training examples, and the three drink classes are often confused with each other.
 
 ## Data sources
 
@@ -206,6 +221,6 @@ The detector checkpoint is not in Git. Download `weights.pt` (122 MB) from [Goog
 
 | Member | Contribution |
 |---|---|
-| Xchel RICO VILLA | 40% |
-| Bao Huy TRAN | 40% |
-| Mohamad CHEHAB | 20% |
+| Xchel RICO VILLA | 34% |
+| Bao Huy TRAN | 33% |
+| Mohamad CHEHAB | 33% |

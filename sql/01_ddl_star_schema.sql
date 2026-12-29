@@ -90,6 +90,9 @@ CREATE TABLE frame (
     scene_key      INT NOT NULL,
     timestamp_sec  DECIMAL(10,3),
     image_path     VARCHAR(500), -- If local implementation
+    image_sha256   CHAR(64)      NOT NULL, -- checksum of the image contents
+    width          INT           NOT NULL CHECK (width > 0),  -- image size in pixels
+    height         INT           NOT NULL CHECK (height > 0),
     CONSTRAINT fk_frame_scene
         FOREIGN KEY (scene_key) REFERENCES dim_scene (scene_key)
 );

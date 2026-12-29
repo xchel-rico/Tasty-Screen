@@ -9,6 +9,9 @@ spacy==3.8.18
 # Download source videos, including YouTube JavaScript challenge support.
 yt-dlp[default]==2026.11.23
 
+# Upload the website files to the S3-compatible bucket (publish_site).
+boto3==1.45.6
+
 # PostgreSQL transformations and data tests.
 dbt-core==1.12.6
 dbt-postgres==1.11.0

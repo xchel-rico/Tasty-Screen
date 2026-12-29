@@ -14,7 +14,9 @@ select batch_id, model->>'name' as model_name, model->>'version' as model_versio
        (model->>'confidence_threshold')::numeric(4,3) as confidence_threshold,
        clip->>'clip_link' as clip_link, frame->>'path' as frame_path,
        (frame->>'frame_time_sec')::numeric as frame_time_sec,
-       frame->>'image_sha256' as image_sha256, frame->'detections' as detections
+       frame->>'image_sha256' as image_sha256,
+       (frame->>'width')::int as width, (frame->>'height')::int as height,
+       frame->'detections' as detections
 from ranked
 cross join lateral jsonb_array_elements(clip->'frames') f(frame)
 where rn = 1

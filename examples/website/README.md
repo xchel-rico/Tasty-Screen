@@ -32,4 +32,16 @@ The same `slug`, `name`, `is_beverage` and `updated_at`, plus `frames[]`:
 | `width`, `height` | Image size in pixels, so the page can keep the aspect ratio |
 | `movie`, `year`, `clip_link` | Where the frame comes from |
 | `timestamp_sec` | Second of the clip |
+| `youtube_link` | `clip_link` that opens at `timestamp_sec` (`&t=<second>s`) |
 | `detections[]` | `label`, `confidence` (0–1) and the box: `x`, `y` (top-left corner), `width`, `height`, all as fractions of the image (0–1) |
+
+## `movies.json`
+
+For browsing by movie. `sample`, `updated_at` and `movies[]`, with the movies that have most frames first:
+
+| Field | Meaning |
+|---|---|
+| `movie`, `year` | The movie |
+| `frames`, `clips` | How many published frames and distinct clips it has |
+| `categories[]` | `slug` and number of `frames` of each category found in the movie, in seed order |
+| `frame_list[]` | `id`, `image`, `clip_link`, `timestamp_sec`, `youtube_link` and `categories` (slugs) of each frame. The boxes are in the category files, under the same `id` |
