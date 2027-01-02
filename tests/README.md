@@ -4,6 +4,7 @@ The checks that run in every pipeline run are the dbt tests (see the main README
 
 | File | What it checks | Needs a database |
 |---|---|---|
+| `test_prepare_visual_frames.py` | Frame extraction, manifest format, failures and retries with simulated downloads | No |
 | `test_visual_silver.py` | The detector output is validated and mapped to food categories correctly (with a fake model) | No |
 | `test_warehouse_pipeline.py` | Running the sample twice, corrections, empty batches and switching from sample to full | Yes |
 | `test_visual_warehouse.py` | Detections end up in `frame`, `frame_detection` and the fact table as expected | Yes |

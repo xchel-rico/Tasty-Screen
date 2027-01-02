@@ -14,10 +14,10 @@ docker compose up -d --build --wait
 ```
 
 1. Open Airflow at `http://localhost:8080`. The user is `admin`; [airflow/README.md](airflow/README.md) explains where to find the password.
-2. Unpause `weekly_pipeline` and trigger it with `mode = sample`. The sample is included in the repository, so no download or token is needed.
+2. Put the [model weights](#model) in place, unpause `weekly_pipeline` and trigger it with `mode = sample`. The sample metadata is included in the repository; visual processing downloads its clips from YouTube and requires network access.
 3. Run the [business queries](#business-questions-and-results).
 
-The [getting started notebook](getting_started.ipynb) goes through the same steps in more detail and also shows how to add the visual part to the sample run.
+The [getting started notebook](getting_started.ipynb) also illustrates a manual visual workflow for the sample.
 
 ## Architecture
 
@@ -73,7 +73,7 @@ The `weekly_pipeline` DAG (`airflow/dags/weekly_pipeline.py`) runs once a week. 
 
 ![Airflow DAG run](docs/airflow_dag.png)
 
-- **Bronze (Python):** `ingest_cinepile` and `ingest_usda` load the two sources. `ingest_visual` runs the detector if frames were prepared for this batch, and saves the result in `bronze.visual_batches`. `bronze.ingestion_log` keeps track of the loaded files.
+- **Bronze (Python):** `ingest_cinepile` and `ingest_usda` load the two sources. `prepare_visual_frames` downloads the batch’s clips and extracts frames; `ingest_visual` runs the detector on those frames and saves the result in `bronze.visual_batches`. `bronze.ingestion_log` keeps track of the loaded files.
 - **Silver (dbt):** `dbt_silver` loads the seeds (food dictionary, aliases, categories) and builds the cleaned models. Rejected clips end up in `silver.rejected_clips`.
 - **Gold (dbt):** `dbt_gold` builds the star schema, the frame tables, the view `gold.current_food_references` and the website table `gold.web_category_frames`.
 - **Website:** `publish_site` reads `gold.web_category_frames` and writes the files the website reads: the frames with food and the JSON files described in [examples/website/README.md](examples/website/README.md). With `WEB_BUCKET` set it uploads them to the cloud bucket; without it, it writes them to `data/web/`. A frame that is already there is not uploaded again.
@@ -91,7 +91,7 @@ The dbt lineage graph below shows how the bronze sources (green) and the seeds g
 
 **Running it again.** Every run writes its rows under a batch id `<mode>_<date>`, for example `sample_2026-11-24`. Running the same day again replaces that batch instead of adding duplicates, and gold is rebuilt from silver. Gold holds one mode at a time. If you change the seeds, read [rule W7](docs/data_quality_rules.md#w-star-schema-dbtmodelsgold).
 
-**Visual step.** `ingest_visual` looks for a list of frames in `data/bronze/frame_manifests/<batch_id>.json` ([example](examples/visual_frames.json)) and for the model in `vision/models/weights.pt`, which is not in Git ([download](#model)). With no list, the step is skipped and the rest of the pipeline continues. A broken list or a missing model makes the task fail. For each clip, dbt keeps only the latest batch, so a list must contain all the frames of the clips it includes. Downloading the clips and writing the list is still manual; section 7 of the [notebook](getting_started.ipynb) shows how to do it for the sample. To run the detector without Airflow, see [vision/README.md](vision/README.md#run-inference-outside-the-dag).
+**Visual step.** After CinePile ingestion, `prepare_visual_frames` downloads each clip in the current batch, extracts one frame every two seconds (excluding the final ten seconds), and writes images under `data/bronze/images/<mode>/<batch_id>/` and a list at `data/bronze/frame_manifests/<batch_id>.json` ([example](examples/visual_frames.json)). It removes downloaded videos and reuses completed clip frames on retry. Unavailable clips are reported and skipped; if all clips fail, the task fails. To retry skipped clips, clear and rerun the frame preparation task and its downstream tasks for that batch. A batch with no new clips skips visual processing. YouTube access and sufficient local disk space are required even in sample mode. `ingest_visual` uses the manifest and `vision/models/weights.pt`, which is not in Git ([download](#model)); a missing model fails the task. For each clip, dbt keeps only the latest visual batch, so its manifest must include all extracted frames. To run the detector without Airflow, see [vision/README.md](vision/README.md#run-inference-outside-the-dag).
 
 The same steps can also be run by hand from the Python container. The batch id must start with the mode, because that is how dbt picks the rows:
 

@@ -28,10 +28,12 @@ The UI port is bound to localhost, and the metadata database has no published po
 [`dags/weekly_pipeline.py`](dags/weekly_pipeline.py) defines `weekly_pipeline`, with a weekly schedule and no catchup. It starts **paused**, so it does not run automatically on installation. Its tasks:
 
 1. `ingest_cinepile` and `ingest_usda` (in parallel) run `python -m pipeline.<step>` from `/workspace` and load the sources into the `bronze` schema.
-2. `dbt_silver` runs `dbt build` on the seeds and `dbt/models/silver`.
-3. `dbt_gold` runs `dbt build` on `dbt/models/gold`.
+2. `prepare_visual_frames` downloads the current batch’s clips, extracts frames to the mounted workspace and writes the batch manifest. `ingest_visual` runs inference on the successful clips. Failed clips are logged and skipped; a batch with clips but no successful downloads fails. Retries reuse complete frames.
+3. `dbt_silver` runs `dbt build` on the seeds and `dbt/models/silver`.
+4. `dbt_gold` runs `dbt build` on `dbt/models/gold`.
+5. `publish_site` publishes the website data.
 
-Parameters: `mode` (`sample` by default, offline; `full` downloads the sources and needs `HF_TOKEN`) and `clips_per_run` (200 by default, `0` = all remaining clips). See the [root README](../README.md#weekly-pipeline) for details.
+Parameters: `mode` (`sample` by default, with local source metadata; visual extraction needs YouTube access; `full` downloads the sources and needs `HF_TOKEN`) and `clips_per_run` (200 by default, `0` = all remaining clips). See the [root README](../README.md#weekly-pipeline) for details.
 
 After startup and DAG discovery, find `weekly_pipeline` in the UI and trigger it manually (**Trigger** lets you change the parameters). Alternatively:
 
