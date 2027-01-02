@@ -1,5 +1,15 @@
 # Data dictionary
 
+## Human-annotated Roboflow images
+
+`bronze.annotated_images` stores the dataset version, split, original filename,
+image bytes, SHA-256, dimensions and JSON annotations. Images with no boxes are
+retained. `gold.dim_annotated_image` contains the image metadata without the
+binary image. `gold.fact_food_annotation` contains one row per human-drawn box,
+with image and food-category keys; its `x`, `y`, `width` and `height` values are
+normalized YOLO centre coordinates. These rows are separate from visual model
+predictions and do not enter `fact_food_reference` or the research statistics.
+
 Star schema of the gold layer (PostgreSQL). DDL: [`sql/01_ddl_star_schema.sql`](../sql/01_ddl_star_schema.sql).
 
 ![Star schema](star_schema.png)

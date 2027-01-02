@@ -4,6 +4,7 @@ import {
   type RoboflowImage,
   type RoboflowImagePage,
 } from "./food-categories";
+import { fetchAnnotatedExamples, resolveDataUrl } from "./site-data.server";
 
 const API_URL = process.env.ROBOFLOW_IMAGES_API_URL;
 const API_KEY = process.env.ROBOFLOW_IMAGES_API_KEY;
@@ -103,6 +104,16 @@ function parsePage(value: unknown): RoboflowImagePage | null {
     limit: finiteNumber(value.limit) ?? IMAGE_LIMIT,
     results,
   };
+}
+
+/** Load every dataset example for the combined scene gallery. */
+export async function listDatasetImages(slug: string): Promise<RoboflowImage[]> {
+  const className = roboflowClassName(slug);
+  const page = parsePage(await fetchAnnotatedExamples(className.replaceAll(" ", "-")));
+  return (page?.results ?? []).map((image) => ({
+    ...image,
+    imageUrl: resolveDataUrl(image.imageUrl),
+  }));
 }
 
 export function isRoboflowConfigured() {

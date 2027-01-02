@@ -8,12 +8,10 @@ linking them so visitors can discover movies through the food they feature.
 
 - **Food categories** — a searchable grid of the 11 food categories the
   detector supports, with representative images.
-- **Movie scenes** — each category page shows real movie frames where the
-  food was detected, with bounding boxes, detection confidence, movie, year
-  and a deep link to the clip on YouTube. Includes a decade filter and
-  shuffle for random exploration.
-- **Detector examples** — Roboflow dataset images with annotated boxes per
-  category.
+- **Movie scenes** — each category page combines model detections and
+  annotated dataset frames, with bounding boxes and links to the clip where
+  available. Predictions show confidence; annotated frames are identified as
+  such. Includes a decade filter and shuffle for random exploration.
 - **Research** — `/research` answers seven business questions about food in
   movies (most-shown categories, most-mentioned foods, genre rates, etc.)
   with charts.
@@ -42,5 +40,6 @@ published by the data pipeline (`pipeline/publish_site.py` and
 
 The base URL defaults to the public bucket URL in
 `app/lib/site-data.server.ts`; override with the `WEBSITE_DATA_URL` env var.
-Detector dataset images come from the Roboflow API
-(`ROBOFLOW_IMAGES_API_URL` / `ROBOFLOW_IMAGES_API_KEY`).
+Human-annotated dataset frames come from `dataset-examples/categories/` and
+`dataset-examples/frames/` in the same bucket. Import and publish instructions are in
+[docs/roboflow_dataset.md](../docs/roboflow_dataset.md).

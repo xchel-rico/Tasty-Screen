@@ -37,6 +37,15 @@ async function fetchJson(path: string): Promise<unknown | null> {
   }
 }
 
+export async function fetchAnnotatedExamples(slug: string): Promise<unknown | null> {
+  if (!/^[a-z0-9-]+$/.test(slug)) return null;
+  return fetchJson(`dataset-examples/categories/${slug}.json`);
+}
+
+export function resolveDataUrl(url: string): string {
+  return new URL(url, `${DATA_URL}/`).toString();
+}
+
 export async function fetchSiteIndex(): Promise<SiteIndex | null> {
   const raw = await fetchJson("index.json");
   if (!isRecord(raw) || !Array.isArray(raw.categories)) return null;

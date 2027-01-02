@@ -1,6 +1,8 @@
 data/
 frames/
 *.jpg
+# Roboflow exports contain private movie frames and annotations.
+/Food annotations*.zip
 *.mp4
 __pycache__/
 .env

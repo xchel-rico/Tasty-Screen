@@ -5,6 +5,8 @@ sources:
     description: Raw source data loaded by the Airflow/Python ingestion tasks (pipeline/). Never modified by dbt.
     schema: bronze
     tables:
+      - name: annotated_images
+        description: Imported Roboflow image bytes, split and human bounding-box annotations.
       - name: cinepile_rows
         description: CinePile v2 rows as in the Parquet files, one row per question (~32 per clip). Appended per batch.
         columns:

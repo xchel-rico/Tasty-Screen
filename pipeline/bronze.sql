@@ -4,6 +4,20 @@
 SELECT pg_advisory_xact_lock(7101);  -- two parallel tasks must not create a table at once
 CREATE SCHEMA IF NOT EXISTS bronze;
 
+-- Imported Roboflow images and their human annotations; distinct from model output.
+CREATE TABLE IF NOT EXISTS bronze.annotated_images (
+    image_id TEXT PRIMARY KEY,
+    dataset_id TEXT NOT NULL,
+    split TEXT NOT NULL,
+    filename TEXT NOT NULL,
+    image_sha256 TEXT NOT NULL,
+    image_bytes BYTEA NOT NULL,
+    width INTEGER NOT NULL,
+    height INTEGER NOT NULL,
+    annotations JSONB NOT NULL,
+    UNIQUE (dataset_id, split, filename)
+);
+
 -- Each processed manifest is replaced atomically on retry. The full frame-level
 -- output (including empty frames and provenance) is retained for reprocessing.
 CREATE TABLE IF NOT EXISTS bronze.visual_batches (

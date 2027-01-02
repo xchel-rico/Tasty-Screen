@@ -49,7 +49,7 @@ class LocalTarget:
 class BucketTarget:
     """Uploads the files to an S3-compatible bucket with boto3."""
 
-    def __init__(self, bucket):
+    def __init__(self, bucket, prefix='frames/'):
         import boto3  # only needed when a bucket is configured
 
         self.bucket = bucket
@@ -61,7 +61,7 @@ class BucketTarget:
             aws_secret_access_key=os.environ['S3_SECRET_ACCESS_KEY'],
         )
         # one listing at the start instead of one request per frame
-        pages = self.s3.get_paginator('list_objects_v2').paginate(Bucket=bucket, Prefix='frames/')
+        pages = self.s3.get_paginator('list_objects_v2').paginate(Bucket=bucket, Prefix=prefix)
         self.existing = {obj['Key'] for page in pages for obj in page.get('Contents', [])}
 
     def exists(self, key):
@@ -69,7 +69,7 @@ class BucketTarget:
 
     def put(self, key, body, content_type):
         # frames never change (named by content); JSON changes after every run
-        cache = 'public, max-age=31536000, immutable' if key.startswith('frames/') else 'no-cache'
+        cache = 'public, max-age=31536000, immutable' if key.startswith(('frames/', 'dataset-examples/frames/')) else 'no-cache'
         self.s3.put_object(Bucket=self.bucket, Key=key, Body=body,
                            ContentType=content_type, CacheControl=cache)
 
